@@ -1,0 +1,887 @@
+/* ============================================================
+   迹忆 · 全局样式
+   移动端优先，桌面端居中限宽 640px
+   ============================================================ */
+
+:root {
+  --jiyi-primary: #ee0a24;
+  --jiyi-primary-light: #ff4d5e;
+  --jiyi-bg: #f7f8fa;
+  --jiyi-text: #323233;
+  --jiyi-text-secondary: #969799;
+  --jiyi-border: #ebedf0;
+  --jiyi-fill: #f2f3f5;
+
+  color: var(--jiyi-text);
+  background: var(--jiyi-bg);
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue',
+    'Microsoft YaHei', system-ui, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--jiyi-bg);
+  -webkit-tap-highlight-color: transparent;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+h1, h2, h3 {
+  margin: 0;
+}
+
+/* ---------- 应用布局壳 ---------- */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  background: var(--jiyi-bg);
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.06);
+}
+
+.app-main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.app-tabbar {
+  flex-shrink: 0;
+  border-top: 1px solid var(--jiyi-border);
+  background: #fff;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* 居中突出的「快速记录」按钮 */
+.app-tabbar .tabbar-add .rv-tabbar-item__icon {
+  width: 40px;
+  height: 40px;
+  margin: -8px 0 4px;
+  border-radius: 50%;
+  background: var(--jiyi-primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  box-shadow: 0 4px 10px rgba(238, 10, 36, 0.35);
+}
+
+/* ---------- 通用页面容器 ---------- */
+.page {
+  min-height: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  background: var(--jiyi-bg);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.section-title {
+  margin: 16px 16px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--jiyi-text-secondary);
+}
+
+/* ---------- 空状态 ---------- */
+.empty-state {
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.empty-state .rv-empty {
+  padding: 0;
+}
+
+.empty-state .rv-btn {
+  margin-top: 16px;
+}
+
+/* ---------- 首页：月份导航 ---------- */
+.month-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--jiyi-border);
+}
+
+.month-arrow {
+  font-size: 24px;
+  color: var(--jiyi-primary);
+  cursor: pointer;
+  padding: 4px 12px;
+  user-select: none;
+}
+
+.month-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* ---------- 类型筛选标签 ---------- */
+.type-filter {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #fff;
+  border-bottom: 1px solid var(--jiyi-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.type-filter::-webkit-scrollbar {
+  display: none;
+}
+
+.type-pill {
+  flex-shrink: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--jiyi-fill);
+  color: #646566;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+
+.type-pill.active {
+  background: var(--jiyi-primary);
+  color: #fff;
+}
+
+/* ---------- 记录卡片列表 ---------- */
+.card-list {
+  padding: 8px 0;
+}
+
+.record-card {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--jiyi-border);
+  cursor: pointer;
+}
+
+.record-card:active {
+  background: #fafafa;
+}
+
+.record-card__thumb {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--jiyi-fill);
+  border-radius: 8px;
+  font-size: 28px;
+  background-size: cover;
+  background-position: center;
+}
+
+.record-card__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+
+.record-card__title {
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.record-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--jiyi-text-secondary);
+}
+
+.record-card__type {
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.record-card__date {
+  margin-left: auto;
+}
+
+/* ---------- 日历视图 ---------- */
+.calendar-view {
+  background: #fff;
+}
+
+.calendar-grid {
+  padding: 0 8px;
+}
+
+.calendar-grid__weekdays {
+  display: flex;
+  margin-bottom: 4px;
+}
+
+.calendar-grid__weekday {
+  flex: 1;
+  text-align: center;
+  font-size: 12px;
+  color: var(--jiyi-text-secondary);
+  padding: 8px 0;
+  font-weight: 600;
+}
+
+.calendar-grid__body {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.calendar-grid__cell {
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  cursor: default;
+  position: relative;
+  transition: background 0.15s;
+}
+
+.calendar-grid__cell--empty {
+  cursor: default;
+}
+
+.calendar-grid__cell.has-record {
+  cursor: pointer;
+}
+
+.calendar-grid__cell.has-record:hover,
+.calendar-grid__cell.has-record:active {
+  background: var(--jiyi-fill);
+}
+
+.calendar-grid__cell.selected {
+  background: #ffeaee;
+}
+
+.calendar-grid__day {
+  font-size: 14px;
+  color: var(--jiyi-text);
+}
+
+.calendar-grid__cell.has-record .calendar-grid__day {
+  font-weight: 700;
+  color: var(--jiyi-primary);
+}
+
+.calendar-grid__dots {
+  display: flex;
+  gap: 2px;
+  position: absolute;
+  bottom: 6px;
+}
+
+.calendar-grid__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+/* 日历当日记录列表 */
+.calendar-day-list {
+  margin-top: 8px;
+  border-top: 1px solid var(--jiyi-border);
+  background: #fff;
+}
+
+.calendar-day-list__header {
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--jiyi-text-secondary);
+  background: var(--jiyi-bg);
+}
+
+.calendar-day-list__empty {
+  padding: 24px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--jiyi-text-secondary);
+}
+
+/* ---------- 类型选择弹窗 ---------- */
+.type-selector {
+  padding: 8px 16px 20px;
+}
+
+.type-selector__title {
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--jiyi-text);
+  padding: 8px 0 16px;
+}
+
+.type-selector__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.type-selector__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 12px 4px;
+  border-radius: 10px;
+  transition: background 0.15s;
+}
+
+.type-selector__item:active {
+  background: var(--jiyi-fill);
+}
+
+.type-selector__icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+}
+
+.type-selector__label {
+  font-size: 13px;
+  color: var(--jiyi-text);
+}
+
+.type-selector__cancel {
+  text-align: center;
+}
+
+.type-selector__cancel button {
+  width: 100%;
+  padding: 10px;
+  border: none;
+  background: var(--jiyi-fill);
+  border-radius: 8px;
+  font-size: 15px;
+  color: var(--jiyi-text);
+  cursor: pointer;
+}
+
+/* ---------- 表单页 ---------- */
+.ocr-entry {
+  margin: 12px;
+  padding: 14px;
+  background: linear-gradient(135deg, #1989fa, #4aa8ff);
+  border-radius: 999px;
+  text-align: center;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 4px 12px rgba(25, 137, 250, 0.28);
+}
+
+.ocr-entry:active {
+  transform: scale(0.98);
+  box-shadow: 0 2px 6px rgba(25, 137, 250, 0.2);
+}
+
+.ocr-entry--success {
+  background: linear-gradient(135deg, #07c160, #35d47c);
+  box-shadow: 0 4px 12px rgba(7, 193, 96, 0.28);
+}
+
+.ocr-entry--loading {
+  background: linear-gradient(135deg, #ff976a, #ffb48a);
+  box-shadow: 0 4px 12px rgba(255, 151, 106, 0.28);
+  pointer-events: none;
+}
+
+.form-fields {
+  margin-top: 8px;
+  background: #fff;
+}
+
+.field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--jiyi-border);
+}
+
+.field-row--col {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.field-row__label {
+  font-size: 14px;
+  color: var(--jiyi-text);
+  width: 6.2em;
+  flex-shrink: 0;
+}
+
+.photo-upload-area {
+  width: 100%;
+  padding: 8px 0 8px;
+}
+
+.form-bottom {
+  padding: 16px;
+  margin-top: 8px;
+}
+
+/* ---------- 记录详情页 ---------- */
+.detail-carousel {
+  position: relative;
+  width: 100%;
+  height: min(38vh, 340px);
+  min-height: 200px;
+  background: var(--jiyi-fill);
+}
+
+.detail-carousel .rv-swiper,
+.detail-carousel .rv-swiper__track,
+.detail-carousel .rv-swiper__item {
+  width: 100%;
+  height: 100%;
+}
+
+.detail-carousel .rv-image {
+  display: block;
+  height: 100% !important;
+}
+
+.detail-carousel__placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--jiyi-text-secondary);
+  font-size: 14px;
+  gap: 8px;
+}
+
+.detail-carousel__placeholder span {
+  font-size: 48px;
+}
+
+.detail-info {
+  background: #fff;
+  padding: 16px;
+}
+
+.detail-info__title {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 8px 0;
+  line-height: 1.4;
+}
+
+.detail-info__meta {
+  font-size: 13px;
+  color: #646566;
+  line-height: 1.8;
+  margin-top: 8px;
+}
+
+.detail-info__rating {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.detail-info__rating-text {
+  font-size: 14px;
+  color: var(--jiyi-text);
+  font-weight: 600;
+}
+
+.detail-note {
+  background: #fff;
+  margin-top: 8px;
+  padding: 16px;
+}
+
+.detail-note p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--jiyi-text);
+  white-space: pre-wrap;
+}
+
+.detail-actions {
+  padding: 16px;
+  margin-top: 8px;
+}
+
+/* ---------- 足迹地图页 ---------- */
+.page-map .echarts-map-wrap {
+  position: relative;
+  height: calc(100vh - 210px);
+  min-height: 340px;
+  margin: 0 8px;
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--jiyi-border);
+}
+
+.echarts-map {
+  width: 100%;
+  height: 100%;
+}
+
+.map-mode-tabs {
+  background: #fff;
+  border-bottom: 1px solid var(--jiyi-border);
+}
+
+.map-stats {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  padding: 10px 12px 6px;
+  font-size: 12px;
+  color: var(--jiyi-text-secondary);
+}
+
+.map-tip {
+  text-align: center;
+  font-size: 11px;
+  color: var(--jiyi-text-secondary);
+  padding: 8px 0 12px;
+}
+
+/* 地图加载中 / 失败遮罩 */
+.map-mask {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--jiyi-text-secondary);
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.map-retry {
+  border: 1px solid var(--jiyi-primary);
+  color: var(--jiyi-primary);
+  background: #fff;
+  border-radius: 999px;
+  padding: 6px 18px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.map-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--jiyi-text-secondary);
+}
+
+.map-empty span {
+  font-size: 48px;
+}
+
+.map-empty p {
+  font-size: 14px;
+  margin: 0;
+}
+
+.map-empty__sub {
+  font-size: 12px !important;
+  color: var(--jiyi-text-secondary);
+}
+
+.map-floating-card {
+  position: absolute;
+  bottom: 16px;
+  left: 12px;
+  right: 12px;
+  background: #fff;
+  border-radius: 12px;
+  padding: 14px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  z-index: 4;
+  animation: slideUp 0.2s ease-out;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.map-floating-card__title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.map-floating-card__meta {
+  font-size: 12px;
+  color: var(--jiyi-text-secondary);
+  margin-top: 6px;
+  line-height: 1.6;
+}
+
+.map-floating-card__types {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.map-floating-card__type {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+/* ---------- 地点搜索联想（表单页） ---------- */
+.location-search {
+  position: relative;
+}
+
+.location-search__dropdown {
+  position: absolute;
+  top: 100%;
+  left: 8px;
+  right: 8px;
+  background: #fff;
+  border: 1px solid var(--jiyi-border);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  z-index: 10;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.location-search__item {
+  padding: 10px 14px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--jiyi-border-light, #f5f5f5);
+}
+
+.location-search__item:last-child {
+  border-bottom: none;
+}
+
+.location-search__item:active {
+  background: #f7f8fa;
+}
+
+.location-search__item--hint {
+  color: var(--jiyi-text-secondary);
+  font-size: 13px;
+  cursor: default;
+}
+
+.location-search__name {
+  font-size: 14px;
+  color: var(--jiyi-text);
+}
+
+.location-search__addr {
+  font-size: 12px;
+  color: var(--jiyi-text-secondary);
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.location-hint {
+  padding: 8px 16px;
+  font-size: 12px;
+  color: #07c160;
+  background: #f0fff4;
+}
+
+/* 路由懒加载占位 */
+.page-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  font-size: 14px;
+  color: var(--jiyi-text-secondary);
+}
+
+/* ---------- 我的 / 统计页 ---------- */
+.profile-header {
+  padding: 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--jiyi-border);
+}
+
+.profile-header__title {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.stat-card {
+  margin: 12px;
+  padding: 18px 16px;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--jiyi-primary), var(--jiyi-primary-light));
+  box-shadow: 0 6px 16px rgba(238, 10, 36, 0.25);
+}
+
+.stat-card__main {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.stat-card__sub {
+  font-size: 13px;
+  margin-top: 6px;
+  opacity: 0.92;
+}
+
+.type-dist {
+  margin: 0 12px;
+  background: #fff;
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+
+.type-dist__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+  cursor: pointer;
+}
+
+.type-dist__row:active {
+  background: var(--jiyi-fill);
+  border-radius: 6px;
+}
+
+.type-dist__label {
+  width: 5em;
+  flex-shrink: 0;
+  font-size: 13px;
+}
+
+.type-dist__bar {
+  flex: 1;
+  min-width: 0;
+}
+
+.type-dist__count {
+  width: 4em;
+  flex-shrink: 0;
+  text-align: right;
+  font-size: 12px;
+  color: var(--jiyi-text-secondary);
+}
+
+.profile-footer {
+  text-align: center;
+  padding: 24px 0 32px;
+}
+
+/* ---------- 列表页 ---------- */
+.list-summary {
+  padding: 10px 16px;
+  font-size: 13px;
+  color: var(--jiyi-text-secondary);
+  background: #fff;
+  border-bottom: 1px solid var(--jiyi-border);
+}
+
+/* ---------- 隐私政策页 ---------- */
+.privacy-content {
+  padding: 16px;
+  color: var(--jiyi-text);
+  line-height: 1.8;
+}
+
+.privacy-content h2 {
+  font-size: 17px;
+  margin: 0 0 12px;
+}
+
+.privacy-content h3 {
+  font-size: 15px;
+  margin: 16px 0 8px;
+  font-weight: 600;
+}
+
+.privacy-content p {
+  font-size: 14px;
+  margin: 0 0 12px;
+}
+
+.privacy-content__note {
+  color: var(--jiyi-text-secondary);
+  font-size: 13px;
+  margin-top: 20px !important;
+}
