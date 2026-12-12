@@ -1,20 +1,15 @@
-import { useNavigate } from 'react-router-dom'
-import { NavBar } from 'react-vant'
+import { useBack } from '../hooks/useBack'
+import PageNavBar from '../components/PageNavBar'
 
 /**
  * 隐私政策页（04 文档页面 5 设置入口跳转目标）
  */
 export default function PrivacyPage() {
-  const navigate = useNavigate()
+  const back = useBack('/profile')
 
   return (
     <div className="page">
-      <NavBar
-        title="隐私政策"
-        leftText="返回"
-        leftArrow
-        onClickLeft={() => navigate(-1)}
-      />
+      <PageNavBar title="隐私政策" onBack={back} />
       <div className="privacy-content">
         <h2>迹忆 · 隐私政策</h2>
         <p>最后更新日期：2026年8月19日</p>

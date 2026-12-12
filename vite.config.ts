@@ -15,9 +15,9 @@ export default defineConfig({
     // → NavBar 渲染崩溃。排除后，react-vant.js 保留对 @react-vant/icons 的
     // 外部 ESM import，浏览器直接请求其原生模块，符号完整。
     //
-    // echarts 子路径由 MapPage 懒加载动态 import，需显式 include 确保启动时
-    // 即预打包，否则运行时 scan 触发增量预打包、browserHash 变更，已加载模块
-    // 拿到旧 ?v= 而请求 504。
+    // echarts 子路径只在懒加载的 MapPage 中引用，显式 include 确保启动时即
+    // 预打包；否则首次进入地图页才触发增量预打包、browserHash 变更，已加载
+    // 模块拿到旧 ?v= 而请求 504。
     include: [
       'react-vant',
       'echarts/core',
@@ -26,5 +26,10 @@ export default defineConfig({
       'echarts/renderers',
     ],
     exclude: ['@react-vant/icons'],
+  },
+  build: {
+    // 地图页 chunk 主体是按需引入后的 ECharts 核心（约 520KB，gzip 约 175KB），
+    // 已懒加载、只在进入 /map 时下载，放宽告警阈值避免噪音
+    chunkSizeWarningLimit: 600,
   },
 })

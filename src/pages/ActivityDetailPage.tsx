@@ -1,86 +1,57 @@
-import { useState, useRef } from 'react'
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { NavBar, Tag, Rate, Swiper, Image, ImagePreview, Toast, Dialog, Button } from 'react-vant'
-import type { SwiperInstance } from 'react-vant'
-import { useActivityStore } from '../store/useActivityStore'
-import { getTypeConfig, formatDateTime } from '../constants/activityTypes'
+import { Button, Image, ImagePreview, Rate, Swiper, Tag, Toast } from 'react-vant'
+import { useActivity, useActivityStore } from '../store/useActivityStore'
+import { getTypeConfig } from '../constants/activityTypes'
+import { formatDateTime } from '../utils/date'
+import { confirmDelete } from '../utils/dialog'
+import { useBack } from '../hooks/useBack'
+import NotFoundView from '../components/NotFoundView'
+import PageNavBar from '../components/PageNavBar'
 
 /**
- * 记录详情页（04 文档页面 4）
- *
- * 功能：
- * - NavBar：返回 + 编辑按钮
- * - 照片轮播（Swiper 组件，支持左右滑动、点击全屏预览）
- * - 类型标签 + 标题 + 时间 + 地点 + 评分展示
- * - 我的感受文本块
- * - 底部删除按钮（二次确认弹窗）
+ * 记录详情页
+ * - NavBar：返回 + 编辑
+ * - 照片轮播（左右滑动，点击全屏预览当前图）
+ * - 类型标签 + 标题 + 时间 + 地点 + 评分 + 感受
+ * - 删除（二次确认）
  */
 export default function ActivityDetailPage() {
   const navigate = useNavigate()
+  const back = useBack()
   const { id } = useParams()
-  const activity = useActivityStore((s) => (id ? s.activities.find((a) => a.id === id) : undefined))
+  const activity = useActivity(id)
   const deleteActivity = useActivityStore((s) => s.deleteActivity)
 
-  const [previewVisible, setPreviewVisible] = useState(false)
-  const swiperRef = useRef<SwiperInstance>(null)
+  // null = 关闭预览，数字 = 从第几张开始预览
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null)
 
-  if (!activity) {
-    return (
-      <div className="page">
-        <NavBar title="记录详情" leftText="返回" leftArrow onClickLeft={() => navigate(-1)} />
-        <div className="empty-state">
-          <p>记录不存在或已被删除</p>
-          <Button type="primary" size="small" onClick={() => navigate('/', { replace: true })}>
-            返回首页
-          </Button>
-        </div>
-      </div>
-    )
-  }
+  if (!activity) return <NotFoundView title="记录详情" />
 
   const typeCfg = getTypeConfig(activity.type)
-  const photos = activity.photos
+  const { photos } = activity
 
-  // 删除确认
   const handleDelete = async () => {
-    try {
-      const confirmed = await Dialog.confirm({
-        title: '⚠️ 确定删除？',
-        message: '此操作不可恢复',
-        confirmButtonText: '删除',
-        cancelButtonText: '取消',
-        confirmButtonColor: '#ee0a24',
-      })
-      if (confirmed) {
-        deleteActivity(activity.id)
-        Toast.success({ message: '已删除', duration: 1200 })
-        setTimeout(() => navigate('/', { replace: true }), 300)
-      }
-    } catch {
-      // 取消
-    }
+    if (!(await confirmDelete())) return
+    // 先离开页面再删除，避免删除后瞬间渲染出「记录不存在」
+    navigate('/', { replace: true })
+    deleteActivity(activity.id)
+    Toast.success({ message: '已删除', duration: 1200 })
   }
 
   return (
     <div className="page page-detail">
-      <NavBar
+      <PageNavBar
         title="记录详情"
-        leftText="返回"
-        leftArrow
-        onClickLeft={() => navigate(-1)}
+        onBack={back}
         rightText="✏️ 编辑"
         onClickRight={() => navigate(`/activities/${activity.id}/edit`)}
       />
 
-      {/* 照片轮播（约 1/3 屏，底部圆点指示器） */}
+      {/* 照片轮播 */}
       <div className="detail-carousel">
         {photos.length > 0 ? (
-          <Swiper
-            ref={swiperRef}
-            initialSwipe={0}
-            loop={photos.length > 1}
-            autoplay={false}
-          >
+          <Swiper loop={photos.length > 1} autoplay={false}>
             {photos.map((src, i) => (
               <Swiper.Item key={i}>
                 <Image
@@ -88,7 +59,7 @@ export default function ActivityDetailPage() {
                   width="100%"
                   height="100%"
                   fit="cover"
-                  onClick={() => setPreviewVisible(true)}
+                  onClick={() => setPreviewIndex(i)}
                 />
               </Swiper.Item>
             ))}
@@ -99,15 +70,15 @@ export default function ActivityDetailPage() {
             <p>暂无照片</p>
           </div>
         )}
-
-        {/* 全屏图片预览 */}
-        <ImagePreview
-          visible={previewVisible}
-          images={photos}
-          onClose={() => setPreviewVisible(false)}
-          swipeDuration={300}
-        />
       </div>
+
+      <ImagePreview
+        visible={previewIndex !== null}
+        images={photos}
+        startPosition={previewIndex ?? 0}
+        onClose={() => setPreviewIndex(null)}
+        swipeDuration={300}
+      />
 
       {/* 信息区 */}
       <div className="detail-info">
@@ -131,7 +102,6 @@ export default function ActivityDetailPage() {
         )}
       </div>
 
-      {/* 感受 */}
       {activity.note && (
         <div className="detail-note">
           <div className="section-title">💬 我的感受</div>
@@ -139,7 +109,6 @@ export default function ActivityDetailPage() {
         </div>
       )}
 
-      {/* 删除按钮 */}
       <div className="detail-actions">
         <Button plain type="danger" block round onClick={handleDelete}>
           删除记录

@@ -1,130 +1,102 @@
-import { useState, useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Tabs, PullRefresh, Toast } from 'react-vant'
+import { PullRefresh, Tabs } from 'react-vant'
 import { useActivityStore } from '../store/useActivityStore'
 import MonthNavigator from '../components/MonthNavigator'
 import TypeFilterBar from '../components/TypeFilterBar'
 import ActivityCard from '../components/ActivityCard'
 import EmptyState from '../components/EmptyState'
 import CalendarGrid from '../components/CalendarGrid'
+import { PRIMARY_COLOR } from '../constants/activityTypes'
+import { isInMonth, shiftMonth } from '../utils/date'
 import type { ActivityType } from '../types'
 
+type ViewMode = 'list' | 'calendar'
+
 /**
- * 首页 — 时间线 / 日历视图（04 文档页面 1 + 页面 3）
+ * 首页 — 时间线 / 日历视图
  *
- * 功能：
  * - 月份导航（前/后切换）
- * - 列表 / 日历视图切换（Tabs）
- * - 横向类型筛选标签
+ * - 列表 / 日历视图切换
+ * - 横向类型筛选（对列表、日历圆点、当日列表同时生效）
  * - 记录卡片列表（左滑删除、点击跳详情）
- * - 空状态展示
- * - 下拉刷新
+ * - 下拉刷新（从本地存储重新读取，同步其它标签页的修改）
  */
 export default function HomePage() {
   const navigate = useNavigate()
   const activities = useActivityStore((s) => s.activities)
 
-  // 视图模式：list | calendar
-  const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list')
-
-  // 当前年月
+  const [viewMode, setViewMode] = useState<ViewMode>('list')
   const [cursor, setCursor] = useState(() => {
     const now = new Date()
     return { year: now.getFullYear(), month: now.getMonth() }
   })
-
-  // 类型筛选
   const [activeType, setActiveType] = useState<ActivityType | 'all'>('all')
-
-  // 日历选中日期
   const [selectedDay, setSelectedDay] = useState<number | null>(null)
 
-  // 当月活动（按类型筛选）
-  const monthActivities = useMemo(() => {
-    return activities
-      .filter((a) => {
-        const d = new Date(a.startTime)
-        return d.getFullYear() === cursor.year && d.getMonth() === cursor.month
-      })
-      .filter((a) => activeType === 'all' || a.type === activeType)
-      .sort((a, b) => b.startTime - a.startTime)
-  }, [activities, cursor, activeType])
-
-  // 日历当日活动列表
-  const dayActivities = useMemo(() => {
-    if (selectedDay === null) return []
-    return activities
-      .filter((a) => {
-        const d = new Date(a.startTime)
-        return (
-          d.getFullYear() === cursor.year &&
-          d.getMonth() === cursor.month &&
-          d.getDate() === selectedDay
+  // 当月 + 类型筛选后的活动（时间倒序）
+  const monthActivities = useMemo(
+    () =>
+      activities
+        .filter(
+          (a) =>
+            isInMonth(a.startTime, cursor.year, cursor.month) &&
+            (activeType === 'all' || a.type === activeType),
         )
-      })
-      .sort((a, b) => a.startTime - b.startTime)
-  }, [activities, cursor, selectedDay])
+        .sort((a, b) => b.startTime - a.startTime),
+    [activities, cursor, activeType],
+  )
 
-  // 月份切换
-  const prevMonth = () => {
-    setCursor((c) => {
-      const m = c.month - 1
-      if (m < 0) return { year: c.year - 1, month: 11 }
-      return { ...c, month: m }
-    })
+  // 日历选中日的活动（时间正序）
+  const dayActivities = useMemo(
+    () =>
+      selectedDay === null
+        ? []
+        : monthActivities
+            .filter((a) => new Date(a.startTime).getDate() === selectedDay)
+            .reverse(),
+    [monthActivities, selectedDay],
+  )
+
+  const changeMonth = (delta: number) => {
+    setCursor((c) => shiftMonth(c.year, c.month, delta))
     setSelectedDay(null)
   }
-  const nextMonth = () => {
-    setCursor((c) => {
-      const m = c.month + 1
-      if (m > 11) return { year: c.year + 1, month: 0 }
-      return { ...c, month: m }
-    })
+
+  const handleTypeChange = (type: ActivityType | 'all') => {
+    setActiveType(type)
     setSelectedDay(null)
   }
 
-  // 下拉刷新
-  const onRefresh = async () => {
-    await new Promise((r) => setTimeout(r, 500))
-    Toast.success({ message: '刷新成功', duration: 800 })
-  }
+  const onRefresh = () => useActivityStore.persist.rehydrate()
 
-  // 日历点击日期
-  const handleSelectDate = (day: number) => {
-    setSelectedDay((prev) => (prev === day ? null : day))
-  }
-
-  // 空状态操作
-  const goNew = () => navigate('/activities/new')
+  const goNew = () =>
+    navigate(activeType === 'all' ? '/activities/new' : `/activities/new?type=${activeType}`)
 
   return (
     <div className="page page-home">
-      {/* 月份导航 */}
       <MonthNavigator
         year={cursor.year}
         month={cursor.month}
-        onPrev={prevMonth}
-        onNext={nextMonth}
+        onPrev={() => changeMonth(-1)}
+        onNext={() => changeMonth(1)}
       />
 
-      {/* 视图切换 */}
       <Tabs
         active={viewMode}
-        onChange={(v) => setViewMode(v as 'list' | 'calendar')}
-        color="#ee0a24"
+        onChange={(v) => setViewMode(v as ViewMode)}
+        color={PRIMARY_COLOR}
         titleInactiveColor="#969799"
-        titleActiveColor="#ee0a24"
+        titleActiveColor={PRIMARY_COLOR}
       >
         <Tabs.TabPane title="📋 列表" name="list" />
         <Tabs.TabPane title="📅 日历" name="calendar" />
       </Tabs>
 
-      {/* 类型筛选 */}
-      <TypeFilterBar active={activeType} onChange={setActiveType} />
+      <TypeFilterBar active={activeType} onChange={handleTypeChange} />
 
-      {/* 内容区 */}
       {viewMode === 'list' ? (
-        <PullRefresh onRefresh={onRefresh} successText="刷新成功">
+        <PullRefresh onRefresh={onRefresh} successText="已是最新">
           {monthActivities.length > 0 ? (
             <div className="card-list">
               {monthActivities.map((a) => (
@@ -140,14 +112,11 @@ export default function HomePage() {
           <CalendarGrid
             year={cursor.year}
             month={cursor.month}
-            activities={activities.filter((a) =>
-              activeType === 'all' ? true : a.type === activeType,
-            )}
+            activities={monthActivities}
             selectedDate={selectedDay}
-            onSelectDate={handleSelectDate}
+            onSelectDate={(day) => setSelectedDay((prev) => (prev === day ? null : day))}
           />
 
-          {/* 当日记录列表 */}
           {selectedDay !== null && (
             <div className="calendar-day-list">
               <div className="calendar-day-list__header">

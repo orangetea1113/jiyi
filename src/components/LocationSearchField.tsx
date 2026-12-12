@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import { Field, Toast } from 'react-vant'
-import { searchPoi, amapConfigured, type AmapPoi } from '../services/amap'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Field } from 'react-vant'
+import { searchPoi, AMAP_CONFIGURED, type AmapPoi } from '../services/amap'
 
 interface Props {
   value: string
@@ -9,81 +9,101 @@ interface Props {
   onPoiSelect?: (poi: AmapPoi) => void
 }
 
+type SearchState =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'done'; pois: AmapPoi[] }
+  | { status: 'error'; message: string }
+
+const DEBOUNCE_MS = 350
+const MIN_KEYWORD_LENGTH = 2
+
 /**
  * 地点搜索联想输入框
  *
- * - 已配置高德 Key：输入 ≥2 字符后防抖 350ms 调 POI 搜索，下拉展示建议，
+ * - 已配置高德 Key：输入 ≥2 字符后防抖调 POI 搜索，下拉展示建议，
  *   选中后回填 locationName / address / 坐标 / 省市区
  * - 未配置 Key：降级为普通文本输入，不阻塞记录流程
+ * - 新请求会取消旧请求，避免慢响应覆盖新结果
  */
 export default function LocationSearchField({ value, onChange, onPoiSelect }: Props) {
-  const [suggestions, setSuggestions] = useState<AmapPoi[]>([])
-  const [loading, setLoading] = useState(false)
+  const [search, setSearch] = useState<SearchState>({ status: 'idle' })
   const [open, setOpen] = useState(false)
-  const timer = useRef<number | null>(null)
-  const configured = amapConfigured()
+  const timerRef = useRef<number | undefined>(undefined)
+  const abortRef = useRef<AbortController | null>(null)
 
-  // 卸载时清理防抖定时器
-  useEffect(() => {
-    return () => {
-      if (timer.current) window.clearTimeout(timer.current)
-    }
-  }, [])
+  const cancelPending = () => {
+    window.clearTimeout(timerRef.current)
+    abortRef.current?.abort()
+    abortRef.current = null
+  }
+
+  // 卸载时取消定时器与进行中的请求
+  useEffect(() => cancelPending, [])
 
   const handleInput = (v: string) => {
     onChange(v)
-    setOpen(true)
-    if (!configured) return
+    if (!AMAP_CONFIGURED) return
 
-    if (timer.current) window.clearTimeout(timer.current)
-    if (v.trim().length < 2) {
-      setSuggestions([])
-      setLoading(false)
+    cancelPending()
+    const keyword = v.trim()
+    if (keyword.length < MIN_KEYWORD_LENGTH) {
+      setSearch({ status: 'idle' })
       return
     }
 
-    timer.current = window.setTimeout(async () => {
+    setOpen(true)
+    setSearch({ status: 'loading' })
+    timerRef.current = window.setTimeout(async () => {
+      const controller = new AbortController()
+      abortRef.current = controller
       try {
-        setLoading(true)
-        const pois = await searchPoi(v.trim())
-        setSuggestions(pois)
+        const pois = await searchPoi(keyword, { signal: controller.signal })
+        if (!controller.signal.aborted) setSearch({ status: 'done', pois })
       } catch (err) {
-        setSuggestions([])
-        Toast.fail(err instanceof Error ? err.message : '地点搜索失败，请手动填写')
-      } finally {
-        setLoading(false)
+        if (controller.signal.aborted) return
+        setSearch({
+          status: 'error',
+          message: err instanceof Error ? err.message : '地点搜索失败',
+        })
       }
-    }, 350)
+    }, DEBOUNCE_MS)
   }
 
   const handleSelect = (poi: AmapPoi) => {
+    cancelPending()
     onChange(poi.name)
     onPoiSelect?.(poi)
     setOpen(false)
-    setSuggestions([])
+    setSearch({ status: 'idle' })
   }
+
+  const showDropdown = AMAP_CONFIGURED && open && search.status !== 'idle'
 
   return (
     <div className="location-search">
       <Field
         title="地点场馆"
-        placeholder={configured ? '输入名称搜索，如静安寺' : '如上海博物馆（配置高德Key后可搜索）'}
+        placeholder={AMAP_CONFIGURED ? '输入名称搜索，如静安寺' : '如上海博物馆'}
         value={value}
         onChange={handleInput}
         onFocus={() => setOpen(true)}
-        rightIcon={configured ? '🔍' : undefined}
+        // 延迟关闭，保证点击建议项的 click 先触发
+        onBlur={() => window.setTimeout(() => setOpen(false), 150)}
+        rightIcon={AMAP_CONFIGURED ? '🔍' : undefined}
       />
-      {configured && open && (loading || suggestions.length > 0) && (
-        <div className="location-search__dropdown">
-          {loading && (
-            <div className="location-search__item location-search__item--hint">
-              搜索中...
-            </div>
+      {showDropdown && (
+        // 按下时阻止默认行为，避免输入框先失焦导致下拉提前消失
+        <div className="location-search__dropdown" onMouseDown={(e) => e.preventDefault()}>
+          {search.status === 'loading' && <Hint>搜索中...</Hint>}
+          {search.status === 'error' && <Hint>{search.message}，可直接手动填写</Hint>}
+          {search.status === 'done' && search.pois.length === 0 && (
+            <Hint>没有找到相关地点，可直接手动填写</Hint>
           )}
-          {!loading &&
-            suggestions.map((poi, i) => (
+          {search.status === 'done' &&
+            search.pois.map((poi) => (
               <div
-                key={`${poi.name}-${i}`}
+                key={`${poi.name}-${poi.longitude}-${poi.latitude}`}
                 className="location-search__item"
                 onClick={() => handleSelect(poi)}
               >
@@ -98,4 +118,8 @@ export default function LocationSearchField({ value, onChange, onPoiSelect }: Pr
       )}
     </div>
   )
+}
+
+function Hint({ children }: { children: ReactNode }) {
+  return <div className="location-search__item location-search__item--hint">{children}</div>
 }

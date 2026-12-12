@@ -1,4 +1,5 @@
-import { Component, type ReactNode, type ErrorInfo } from 'react'
+import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { Button } from 'react-vant'
 
 interface Props {
   children: ReactNode
@@ -6,53 +7,48 @@ interface Props {
 }
 
 interface State {
-  hasError: boolean
+  error: Error | null
 }
 
+/** 懒加载 chunk 下载失败（网络断开 / 发版后旧 chunk 被删除） */
+const isChunkLoadError = (err: Error) =>
+  /dynamically imported module|Loading chunk|Importing a module script failed/i.test(err.message)
+
 /**
- * 页面级错误边界：子组件渲染崩溃时显示 fallback UI，
- * 防止错误冒泡导致整个 AppLayout（含底部导航栏）unmount。
+ * 页面级错误边界：子组件渲染崩溃时显示兜底 UI，
+ * 防止错误冒泡导致整个应用白屏。
  */
 export default class PageErrorBoundary extends Component<Props, State> {
-  constructor(props: Props) {
-    super(props)
-    this.state = { hasError: false }
-  }
+  state: State = { error: null }
 
-  static getDerivedStateFromError(): State {
-    return { hasError: true }
+  static getDerivedStateFromError(error: Error): State {
+    return { error }
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     console.error('[PageErrorBoundary]', error, errorInfo)
   }
 
-  render(): ReactNode {
-    if (this.state.hasError) {
-      return (
-        this.props.fallback ?? (
-          <div style={{ padding: '40px 16px', textAlign: 'center' }}>
-            <p style={{ color: '#999', fontSize: '14px' }}>页面加载出错</p>
-            <button
-              onClick={() => this.setState({ hasError: false })}
-              style={{
-                marginTop: '12px',
-                padding: '6px 20px',
-                border: '1px solid #ee0a24',
-                borderRadius: '4px',
-                background: '#fff',
-                color: '#ee0a24',
-                fontSize: '14px',
-                cursor: 'pointer',
-              }}
-            >
-              重试
-            </button>
-          </div>
-        )
-      )
+  private handleRetry = () => {
+    // React.lazy 会缓存失败的 import，重新渲染无效，只能刷新页面
+    if (this.state.error && isChunkLoadError(this.state.error)) {
+      window.location.reload()
+      return
     }
+    this.setState({ error: null })
+  }
 
-    return this.props.children
+  render(): ReactNode {
+    if (!this.state.error) return this.props.children
+    if (this.props.fallback) return this.props.fallback
+
+    return (
+      <div className="error-fallback">
+        <p>页面加载出错</p>
+        <Button plain type="danger" size="small" round onClick={this.handleRetry}>
+          重试
+        </Button>
+      </div>
+    )
   }
 }

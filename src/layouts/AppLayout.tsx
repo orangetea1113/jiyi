@@ -1,46 +1,37 @@
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Tabbar } from 'react-vant'
 import TypeSelectorPopup from '../components/TypeSelectorPopup'
+import PageErrorBoundary from '../components/PageErrorBoundary'
+import { PRIMARY_COLOR } from '../constants/activityTypes'
 import type { ActivityType } from '../types'
 
-const TAB_PATHS: Record<string, string> = {
-  home: '/',
-  map: '/map',
-  profile: '/profile',
-}
+const TABS = [
+  { name: 'home', path: '/', icon: '🏠', label: '时间线' },
+  { name: 'map', path: '/map', icon: '📍', label: '足迹' },
+  { name: 'add', path: null, icon: '✏️', label: '记录' },
+  { name: 'profile', path: '/profile', icon: '📊', label: '我的' },
+] as const
 
 /**
  * 应用布局壳（底部 4 Tab 导航）
  *
- * Tab 1 🏠时间线 → /
- * Tab 2 📍足迹地图 → /map
- * Tab 3 ✏️快速记录 → 弹出类型选择器（不驻留高亮），选完跳 /activities/new?type=xxx
- * Tab 4 📊我的 → /profile
+ * 「记录」Tab 不对应路由：点击弹出类型选择器，选完跳 /activities/new?type=xxx
+ * 页面区域包了错误边界（按路由重置）和 Suspense（懒加载页面占位），
+ * 单个页面崩溃不会连带底部导航一起消失。
  */
 export default function AppLayout() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [typeSelectorVisible, setTypeSelectorVisible] = useState(false)
 
-  // 由当前路径推导 Tab 选中态（"add" 永不高亮）
-  let active = ''
-  if (pathname === '/') {
-    active = 'home'
-  } else if (pathname.startsWith('/map')) {
-    active = 'map'
-  } else if (pathname.startsWith('/profile')) {
-    active = 'profile'
-  }
+  const active = TABS.find((t) => t.path === pathname)?.name ?? ''
 
-  const go = (name: string) => {
-    if (name === 'add') {
-      // 不跳转，弹出类型选择器
-      setTypeSelectorVisible(true)
-      return
-    }
-    const path = TAB_PATHS[name]
-    if (path) navigate(path)
+  const handleTabChange = (name: string | number) => {
+    const tab = TABS.find((t) => t.name === name)
+    if (!tab) return
+    if (tab.path === null) setTypeSelectorVisible(true)
+    else if (tab.path !== pathname) navigate(tab.path)
   }
 
   const handleTypeSelect = (type: ActivityType) => {
@@ -50,7 +41,11 @@ export default function AppLayout() {
   return (
     <div className="app-shell">
       <main className="app-main">
-        <Outlet />
+        <PageErrorBoundary key={pathname}>
+          <Suspense fallback={<div className="page-loading">加载中...</div>}>
+            <Outlet />
+          </Suspense>
+        </PageErrorBoundary>
       </main>
 
       <div className="app-tabbar">
@@ -58,25 +53,22 @@ export default function AppLayout() {
           value={active}
           fixed={false}
           border={false}
-          activeColor="#ee0a24"
-          onChange={(name) => go(String(name))}
+          activeColor={PRIMARY_COLOR}
+          onChange={handleTabChange}
         >
-          <Tabbar.Item name="home" icon="🏠">
-            时间线
-          </Tabbar.Item>
-          <Tabbar.Item name="map" icon="📍">
-            足迹
-          </Tabbar.Item>
-          <Tabbar.Item name="add" icon="✏️" className="tabbar-add">
-            记录
-          </Tabbar.Item>
-          <Tabbar.Item name="profile" icon="📊">
-            我的
-          </Tabbar.Item>
+          {TABS.map((t) => (
+            <Tabbar.Item
+              key={t.name}
+              name={t.name}
+              icon={t.icon}
+              className={t.path === null ? 'tabbar-add' : undefined}
+            >
+              {t.label}
+            </Tabbar.Item>
+          ))}
         </Tabbar>
       </div>
 
-      {/* 类型选择弹窗 */}
       <TypeSelectorPopup
         visible={typeSelectorVisible}
         onSelect={handleTypeSelect}

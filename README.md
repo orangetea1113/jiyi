@@ -1,32 +1,59 @@
-# React + TypeScript + Vite
+# 迹忆 · 个人活动足迹记录
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+记录看过的展览、演出、密室、剧本杀、景点等线下活动，按时间线 / 日历回顾，并在中国地图上点亮足迹。
 
-Currently, two official plugins are available:
+技术栈：React 19 + TypeScript + Vite 7 + react-vant（移动端组件库）+ Zustand（状态与本地持久化）+ ECharts（足迹地图）。
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 快速开始
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev      # 本地开发
+npm run build    # 类型检查 + 生产构建，输出到 dist/
+npm run preview  # 预览生产构建
+npm run lint     # oxlint
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+### 高德地点搜索（可选）
+
+在项目根目录创建 `.env.local`：
+
+```
+VITE_AMAP_KEY=你的Key
+```
+
+Key 在 [高德开放平台](https://console.amap.com) 申请，服务平台选「Web服务」。
+配置后新建记录时可搜索地点，自动回填坐标与省市，用于足迹地图；未配置时地点为普通文本输入。
+
+> 注意：`VITE_` 前缀的变量会被打包进前端代码，Key 对访问者可见，请在高德控制台配置域名白名单 / 调用配额。
+
+## 目录结构
+
+```
+src/
+├── App.tsx                 路由表
+├── layouts/AppLayout.tsx   底部 Tab 布局（含页面级错误边界）
+├── pages/                  页面：首页、足迹地图、我的、列表、详情、表单、隐私政策
+├── components/             通用组件（PageNavBar、ActivityCard、CalendarGrid ...）
+├── store/                  Zustand store（localStorage 持久化 + 跨标签页同步）
+├── services/amap.ts        高德 POI 搜索
+├── hooks/useBack.ts        安全返回（无应用内历史时回退到兜底页）
+├── utils/                  日期、图片压缩、确认弹窗
+├── constants/              活动类型配置
+├── data/mockData.ts        演示数据（首次打开时写入）
+└── types/                  类型定义
+public/geo/china.json       中国省级行政区 GeoJSON（足迹地图用）
+```
+
+## 数据说明
+
+- 所有数据保存在浏览器 localStorage（key：`ji-yi-store`），无后端。
+- 照片上传时会压缩为长边 1280px 的 JPEG 再存储；localStorage 容量有限（通常 5MB），写满时会提示。
+- 「我的 → 数据导出」可导出全部记录为 JSON。
+- store 带版本号，升级数据结构时请在 `migrate` 中做字段迁移，**不要直接用 Mock 覆盖用户数据**。
+
+## 开发注意
+
+- 页面顶部导航统一使用 `components/PageNavBar`，不要直接给 react-vant 的 `NavBar` 传 `leftArrow`：
+  在 React 19 下会导致生产构建白屏（详见组件内注释）。
+- 足迹地图页懒加载，ECharts 按需引入（`echarts/core` + 所需图表/组件），新增图表类型时记得在 `MapPage` 中 `echarts.use` 注册。

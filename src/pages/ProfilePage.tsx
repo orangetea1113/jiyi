@@ -3,6 +3,23 @@ import { useNavigate } from 'react-router-dom'
 import { Cell, CellGroup, Progress, Tag } from 'react-vant'
 import { useActivityStore } from '../store/useActivityStore'
 import { ACTIVITY_TYPES } from '../constants/activityTypes'
+import { formatDateForFile } from '../utils/date'
+import type { Activity } from '../types'
+
+/** 导出为 JSON 文件下载 */
+function exportJson(activities: Activity[]) {
+  const blob = new Blob([JSON.stringify(activities, null, 2)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `ji-yi-export-${formatDateForFile()}.json`
+  // Firefox 要求链接在文档中才能触发下载
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  // 立即 revoke 可能导致部分浏览器下载失败，延后释放
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
 
 /**
  * 个人中心 / 统计页（04 文档页面 5）
@@ -17,41 +34,28 @@ export default function ProfilePage() {
   const navigate = useNavigate()
   const activities = useActivityStore((s) => s.activities)
 
-  // 统计数据
+  // 统计数据（单次遍历）
   const stats = useMemo(() => {
     const now = new Date()
     const thisYear = now.getFullYear()
     const thisMonth = now.getMonth()
 
-    const total = activities.length
-    const yearCount = activities.filter((a) => new Date(a.startTime).getFullYear() === thisYear).length
-    const monthCount = activities.filter((a) => {
+    let yearCount = 0
+    let monthCount = 0
+    const counts = new Map<string, number>()
+    for (const a of activities) {
       const d = new Date(a.startTime)
-      return d.getFullYear() === thisYear && d.getMonth() === thisMonth
-    }).length
+      if (d.getFullYear() === thisYear) {
+        yearCount++
+        if (d.getMonth() === thisMonth) monthCount++
+      }
+      counts.set(a.type, (counts.get(a.type) ?? 0) + 1)
+    }
 
-    // 类型分布
-    const typeCount = ACTIVITY_TYPES.map((t) => ({
-      ...t,
-      count: activities.filter((a) => a.type === t.value).length,
-    }))
-
-    return { total, yearCount, monthCount, typeCount }
+    const typeCount = ACTIVITY_TYPES.map((t) => ({ ...t, count: counts.get(t.value) ?? 0 }))
+    const maxCount = Math.max(1, ...typeCount.map((t) => t.count))
+    return { total: activities.length, yearCount, monthCount, typeCount, maxCount }
   }, [activities])
-
-  const maxCount = Math.max(...stats.typeCount.map((t) => t.count), 1)
-
-  // 数据导出（Mock）
-  const handleExport = () => {
-    const dataStr = JSON.stringify(activities, null, 2)
-    const blob = new Blob([dataStr], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `ji-yi-export-${new Date().toISOString().slice(0, 10)}.json`
-    a.click()
-    URL.revokeObjectURL(url)
-  }
 
   return (
     <div className="page page-profile">
@@ -78,7 +82,7 @@ export default function ProfilePage() {
             </span>
             <div className="type-dist__bar">
               <Progress
-                percentage={t.count > 0 ? (t.count / maxCount) * 100 : 0}
+                percentage={(t.count / stats.maxCount) * 100}
                 color={t.color}
                 strokeWidth="8"
                 showPivot={false}
@@ -98,24 +102,21 @@ export default function ProfilePage() {
           isLink
           onClick={() => navigate('/activities')}
         />
-        {ACTIVITY_TYPES.map((t) => {
-          const count = stats.typeCount.find((c) => c.value === t.value)?.count ?? 0
-          return (
-            <Cell
-              key={t.value}
-              title={`${t.icon} ${t.label}`}
-              value={`${count}`}
-              isLink
-              onClick={() => navigate(`/activities?type=${t.value}`)}
-            />
-          )
-        })}
+        {stats.typeCount.map((t) => (
+          <Cell
+            key={t.value}
+            title={`${t.icon} ${t.label}`}
+            value={`${t.count}`}
+            isLink
+            onClick={() => navigate(`/activities?type=${t.value}`)}
+          />
+        ))}
       </CellGroup>
 
       {/* 设置 */}
       <div className="section-title">──── 设置 ────</div>
       <CellGroup inset border>
-        <Cell title="📤 数据导出" value="JSON 格式" isLink onClick={handleExport} />
+        <Cell title="📤 数据导出" value="JSON 格式" isLink onClick={() => exportJson(activities)} />
         <Cell title="🔒 关于我们 / 隐私政策" isLink onClick={() => navigate('/privacy')} />
       </CellGroup>
 

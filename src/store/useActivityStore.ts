@@ -1,37 +1,73 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware'
+import { Toast } from 'react-vant'
 import type { Activity, ActivityFormData } from '../types'
-import { uuid } from '../constants/activityTypes'
 import { MOCK_ACTIVITIES } from '../data/mockData'
+
+const STORAGE_KEY = 'ji-yi-store'
+const STORE_VERSION = 2
 
 interface ActivityStore {
   activities: Activity[]
-  /** 新增记录 */
+  /** 新增记录，返回新 id */
   addActivity: (data: ActivityFormData) => string
   /** 更新记录 */
   updateActivity: (id: string, data: Partial<ActivityFormData>) => void
   /** 删除记录 */
   deleteActivity: (id: string) => void
-  /** 按 id 获取单条记录 */
-  getById: (id: string) => Activity | undefined
-  /** 重置为 Mock 数据（调试用） */
-  resetToMock: () => void
+}
+
+function createId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
+}
+
+/**
+ * localStorage 包装：写入失败（配额已满 / 隐私模式）时提示用户，
+ * 而不是让异常被 persist 中间件吞掉、数据静默丢失。
+ */
+const safeLocalStorage: StateStorage = {
+  getItem: (name) => localStorage.getItem(name),
+  setItem: (name, value) => {
+    try {
+      localStorage.setItem(name, value)
+    } catch (err) {
+      console.error('[store] 持久化失败', err)
+      Toast.fail({ message: '存储空间不足，本次修改未能保存。\n请删除部分照片或导出数据后重试', duration: 3000 })
+    }
+  },
+  removeItem: (name) => localStorage.removeItem(name),
+}
+
+/**
+ * 旧版本数据迁移：保留用户自己的记录，只补齐新增字段。
+ * （旧实现在每次升级版本时都直接用 Mock 覆盖，会清空用户数据）
+ */
+function migrate(persisted: unknown, version: number): Pick<ActivityStore, 'activities'> {
+  const old = (persisted as { activities?: Partial<Activity>[] } | null)?.activities
+  if (!Array.isArray(old)) return { activities: MOCK_ACTIVITIES }
+
+  if (version < 2) {
+    // v2 新增 province/city，并扩充了多城市 Mock：用户记录补字段，旧 Mock 换成新版
+    const userRecords = old
+      .filter((a) => !String(a.id ?? '').startsWith('mock-'))
+      .map((a) => ({ ...a, province: a.province ?? null, city: a.city ?? null }) as Activity)
+    return { activities: [...userRecords, ...MOCK_ACTIVITIES] }
+  }
+  return { activities: old as Activity[] }
 }
 
 export const useActivityStore = create<ActivityStore>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       activities: MOCK_ACTIVITIES,
 
       addActivity: (data) => {
         const now = Date.now()
-        const id = uuid()
-        const activity: Activity = {
-          ...data,
-          id,
-          createdAt: now,
-          updatedAt: now,
-        }
+        const id = createId()
+        const activity: Activity = { ...data, id, createdAt: now, updatedAt: now }
         set((state) => ({ activities: [activity, ...state.activities] }))
         return id
       },
@@ -45,51 +81,32 @@ export const useActivityStore = create<ActivityStore>()(
       },
 
       deleteActivity: (id) => {
-        set((state) => ({
-          activities: state.activities.filter((a) => a.id !== id),
-        }))
+        set((state) => ({ activities: state.activities.filter((a) => a.id !== id) }))
       },
-
-      getById: (id) => get().activities.find((a) => a.id === id),
-
-      resetToMock: () => set({ activities: MOCK_ACTIVITIES }),
     }),
     {
-      name: 'ji-yi-store',
-      version: 2,
-      // v2 新增 province/city 字段并扩充多城市 Mock 数据，旧数据重播种
-      migrate: () =>
-        ({ activities: MOCK_ACTIVITIES }) as unknown as ActivityStore,
-      // 只持久化 activities 数据
+      name: STORAGE_KEY,
+      version: STORE_VERSION,
+      storage: createJSONStorage(() => safeLocalStorage),
+      migrate: (persisted, version) => migrate(persisted, version) as ActivityStore,
+      // 只持久化数据，不持久化方法
       partialize: (state) => ({ activities: state.activities }),
     },
   ),
 )
 
-/**
- * 跨浏览器标签页同步
- * Zustand persist 默认不监听其他标签页对 localStorage 的修改。
- * 当用户在一个标签页增删改活动后，其它标签页需要刷新才能看到新数据。
- * 这里监听 storage 事件：其它标签页写入 ji-yi-store 时，自动同步到本标签页 store，
- * 订阅组件（首页列表/日历、我的、列表页等）随之 re-render，无需手动刷新。
- */
-const onStorageSync = (event: StorageEvent) => {
-  if (event.key === 'ji-yi-store' && event.newValue) {
-    try {
-      const parsed = JSON.parse(event.newValue) as { state?: { activities?: Activity[] } }
-      if (parsed.state?.activities) {
-        useActivityStore.setState({ activities: parsed.state.activities })
-      }
-    } catch {
-      // 忽略非法 JSON（如其它扩展写入的同名 key）
-    }
-  }
-}
+/** 按 id 订阅单条记录 */
+export const useActivity = (id: string | undefined) =>
+  useActivityStore((s) => (id ? s.activities.find((a) => a.id === id) : undefined))
 
+/**
+ * 跨标签页同步：其它标签页写入同一 key 时，从 localStorage 重新水合。
+ * 走 persist.rehydrate() 而不是手动 setState，可复用版本校验与迁移逻辑。
+ */
 if (typeof window !== 'undefined') {
-  window.addEventListener('storage', onStorageSync)
-  // HMR 时移除旧监听器，避免开发期叠加重复监听
-  if (import.meta.hot) {
-    import.meta.hot.dispose(() => window.removeEventListener('storage', onStorageSync))
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === STORAGE_KEY) void useActivityStore.persist.rehydrate()
   }
+  window.addEventListener('storage', onStorage)
+  import.meta.hot?.dispose(() => window.removeEventListener('storage', onStorage))
 }

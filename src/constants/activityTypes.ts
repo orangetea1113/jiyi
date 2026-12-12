@@ -10,7 +10,7 @@ export interface ActivityTypeConfig {
 }
 
 /** 6 种内置活动类型 */
-export const ACTIVITY_TYPES: ActivityTypeConfig[] = [
+export const ACTIVITY_TYPES: readonly ActivityTypeConfig[] = [
   { value: 'exhibition', label: '展览', icon: '🖼️', color: '#1989fa', bg: '#e6f4ff' },
   { value: 'performance', label: '演出', icon: '🎭', color: '#ff976a', bg: '#fff3e8' },
   { value: 'escape_room', label: '密室', icon: '🔐', color: '#7232dd', bg: '#f3edff' },
@@ -19,50 +19,17 @@ export const ACTIVITY_TYPES: ActivityTypeConfig[] = [
   { value: 'other', label: '其他', icon: '📌', color: '#969799', bg: '#f2f3f5' },
 ]
 
-/** 按 value 快速查配置 */
-export const TYPE_MAP: Record<ActivityType, ActivityTypeConfig> = ACTIVITY_TYPES.reduce(
-  (acc, t) => {
-    acc[t.value] = t
-    return acc
-  },
-  {} as Record<ActivityType, ActivityTypeConfig>,
-)
+const TYPE_MAP = new Map<string, ActivityTypeConfig>(ACTIVITY_TYPES.map((t) => [t.value, t]))
 
-/** 获取类型配置（兜底 other） */
-export function getTypeConfig(type: ActivityType): ActivityTypeConfig {
-  return TYPE_MAP[type] ?? TYPE_MAP.other
+/** 运行时校验（URL 参数等外部输入不可信） */
+export function isActivityType(value: unknown): value is ActivityType {
+  return typeof value === 'string' && TYPE_MAP.has(value)
 }
 
-/** 格式化日期为"8月15日" */
-export function formatDate(ts: number): string {
-  const d = new Date(ts)
-  return `${d.getMonth() + 1}月${d.getDate()}日`
+/** 获取类型配置（未知类型兜底为「其他」） */
+export function getTypeConfig(type: string): ActivityTypeConfig {
+  return TYPE_MAP.get(type) ?? TYPE_MAP.get('other')!
 }
 
-/** 格式化日期时间为"2026年8月15日 14:00" */
-export function formatDateTime(ts: number): string {
-  const d = new Date(ts)
-  const h = String(d.getHours()).padStart(2, '0')
-  const m = String(d.getMinutes()).padStart(2, '0')
-  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${h}:${m}`
-}
-
-/** 获取月份的中文标题"2026年8月" */
-export function formatMonthTitle(year: number, month: number): string {
-  return `${year}年${month + 1}月`
-}
-
-/** 获取某年某月的天数 */
-export function getDaysInMonth(year: number, month: number): number {
-  return new Date(year, month + 1, 0).getDate()
-}
-
-/** 获取某天是星期几（0=周日, 1=周一...） */
-export function getDayOfWeek(year: number, month: number, date: number): number {
-  return new Date(year, month, date).getDay()
-}
-
-/** 生成 UUID */
-export function uuid(): string {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
-}
+/** 主题色 */
+export const PRIMARY_COLOR = '#ee0a24'

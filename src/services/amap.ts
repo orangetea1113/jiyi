@@ -17,7 +17,7 @@
 const AMAP_KEY = ((import.meta.env.VITE_AMAP_KEY as string | undefined) ?? '').trim()
 
 /** 是否已配置高德 Key（未配置时地点搜索降级为手动输入） */
-export const amapConfigured = () => AMAP_KEY.length > 0
+export const AMAP_CONFIGURED = AMAP_KEY.length > 0
 
 /** POI 结构化结果 */
 export interface AmapPoi {
@@ -41,10 +41,10 @@ interface AmapPlaceResponse {
   infocode?: string
   pois?: {
     name: string
-    address?: string
-    pname?: string
-    cityname?: string
-    adname?: string
+    address?: string | []
+    pname?: string | []
+    cityname?: string | []
+    adname?: string | []
     /** "经度,纬度" 字符串 */
     location?: string
   }[]
@@ -53,9 +53,14 @@ interface AmapPlaceResponse {
 /**
  * POI 关键字搜索（v3/place/text）
  * @param keywords 搜索关键词，如「静安寺」「上海大剧院」
- * @param city 可选城市限定（提升结果精度），如「上海」
+ * @param options.city 可选城市限定（提升结果精度），如「上海」
+ * @param options.signal 用于取消过期请求
  */
-export async function searchPoi(keywords: string, city = ''): Promise<AmapPoi[]> {
+export async function searchPoi(
+  keywords: string,
+  options: { city?: string; signal?: AbortSignal } = {},
+): Promise<AmapPoi[]> {
+  const { city, signal } = options
   if (!AMAP_KEY) return []
 
   const params = new URLSearchParams({
@@ -67,24 +72,28 @@ export async function searchPoi(keywords: string, city = ''): Promise<AmapPoi[]>
   })
   if (city) params.set('city', city)
 
-  const res = await fetch(`https://restapi.amap.com/v3/place/text?${params.toString()}`)
+  const res = await fetch(`https://restapi.amap.com/v3/place/text?${params.toString()}`, { signal })
   if (!res.ok) throw new Error(`高德接口请求失败（HTTP ${res.status}）`)
 
   const data: AmapPlaceResponse = await res.json()
   if (data.status !== '1') throw new Error(`高德接口错误：${data.info}`)
 
-  return (data.pois ?? [])
-    .filter((p) => p.location && p.location.includes(','))
-    .map((p) => {
-      const [lng, lat] = p.location!.split(',').map(Number)
-      return {
-        name: p.name,
-        address: p.address ?? '',
-        province: p.pname ?? '',
-        city: p.cityname ?? '',
-        district: p.adname ?? '',
-        latitude: lat,
-        longitude: lng,
-      }
+  const result: AmapPoi[] = []
+  for (const p of data.pois ?? []) {
+    const [lng, lat] = (p.location ?? '').split(',').map(Number)
+    if (!Number.isFinite(lng) || !Number.isFinite(lat)) continue
+    result.push({
+      name: p.name,
+      // 高德在字段缺失时会返回空数组 [] 而不是空字符串
+      address: asText(p.address),
+      province: asText(p.pname),
+      city: asText(p.cityname),
+      district: asText(p.adname),
+      latitude: lat,
+      longitude: lng,
     })
+  }
+  return result
 }
+
+const asText = (v: unknown): string => (typeof v === 'string' ? v : '')

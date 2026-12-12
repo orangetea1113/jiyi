@@ -26,7 +26,6 @@ export default function TypeSelectorPopup({
       position="bottom"
       round
       closeable
-      title="选择活动类型"
     >
       <div className="type-selector">
         <div className="type-selector__title">≡ 选择活动类型</div>

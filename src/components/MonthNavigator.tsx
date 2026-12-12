@@ -1,4 +1,4 @@
-import { formatMonthTitle } from '../constants/activityTypes'
+import { formatMonthTitle } from '../utils/date'
 
 interface MonthNavigatorProps {
   year: number
@@ -13,11 +13,11 @@ interface MonthNavigatorProps {
 export default function MonthNavigator({ year, month, onPrev, onNext }: MonthNavigatorProps) {
   return (
     <div className="month-bar">
-      <span className="month-arrow" onClick={onPrev}>
+      <span className="month-arrow" role="button" aria-label="上个月" onClick={onPrev}>
         ‹
       </span>
       <span className="month-title">{formatMonthTitle(year, month)}</span>
-      <span className="month-arrow" onClick={onNext}>
+      <span className="month-arrow" role="button" aria-label="下个月" onClick={onNext}>
         ›
       </span>
     </div>

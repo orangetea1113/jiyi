@@ -1,23 +1,25 @@
 import { useMemo } from 'react'
 import type { Activity } from '../types'
-import { getDaysInMonth, getDayOfWeek, getTypeConfig } from '../constants/activityTypes'
+import { getTypeConfig } from '../constants/activityTypes'
+import { getDaysInMonth, getFirstWeekday } from '../utils/date'
 
 interface CalendarGridProps {
   year: number
   month: number // 0-indexed
+  /** 已按当月 + 类型筛选好的活动 */
   activities: Activity[]
-  selectedDate: number | null // 选中的日期（day 数字）
+  /** 选中的日期（day 数字） */
+  selectedDate: number | null
   onSelectDate: (day: number) => void
 }
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
+const MAX_DOTS = 4
 
 /**
- * 自定义月历网格（04 文档页面 3）
- * - 标准月历布局，周一~周日
+ * 自定义月历网格（周日开头，固定 6 行避免切月时高度跳动）
  * - 有记录的日期显示彩色圆点（不同类型不同颜色）
- * - 点击有圆点的日期展开当日记录列表
- * - 点击无圆点的日期轻提示
+ * - 点击有记录的日期展开当日记录列表
  */
 export default function CalendarGrid({
   year,
@@ -26,37 +28,24 @@ export default function CalendarGrid({
   selectedDate,
   onSelectDate,
 }: CalendarGridProps) {
-  const daysInMonth = getDaysInMonth(year, month)
-  const firstDayOfWeek = getDayOfWeek(year, month, 1)
-
-  // 按"日"分组的当月活动
+  // 按「日」分组
   const dayActivityMap = useMemo(() => {
     const map = new Map<number, Activity[]>()
     for (const a of activities) {
-      const d = new Date(a.startTime)
-      if (d.getFullYear() === year && d.getMonth() === month) {
-        const day = d.getDate()
-        const arr = map.get(day) ?? []
-        arr.push(a)
-        map.set(day, arr)
-      }
+      const day = new Date(a.startTime).getDate()
+      const arr = map.get(day)
+      if (arr) arr.push(a)
+      else map.set(day, [a])
     }
     return map
-  }, [activities, year, month])
+  }, [activities])
 
-  // 生成日历格子数组（含前置空位）
-  const cells: (number | null)[] = []
-  for (let i = 0; i < firstDayOfWeek; i++) {
-    cells.push(null)
-  }
-  for (let d = 1; d <= daysInMonth; d++) {
-    cells.push(d)
-  }
-
-  // 补齐到 6 行（42 格）
-  while (cells.length < 42) {
-    cells.push(null)
-  }
+  const leading = getFirstWeekday(year, month)
+  const daysInMonth = getDaysInMonth(year, month)
+  const cells = Array.from({ length: 42 }, (_, i) => {
+    const day = i - leading + 1
+    return day >= 1 && day <= daysInMonth ? day : null
+  })
 
   return (
     <div className="calendar-grid">
@@ -73,21 +62,22 @@ export default function CalendarGrid({
             return <div key={idx} className="calendar-grid__cell calendar-grid__cell--empty" />
           }
           const dayActivities = dayActivityMap.get(day)
-          const hasActivities = dayActivities && dayActivities.length > 0
-          const isSelected = selectedDate === day
+          const classes = ['calendar-grid__cell']
+          if (dayActivities) classes.push('has-record')
+          if (selectedDate === day) classes.push('selected')
 
           return (
             <div
               key={idx}
-              className={`calendar-grid__cell ${hasActivities ? 'has-record' : ''} ${isSelected ? 'selected' : ''}`}
-              onClick={() => hasActivities && onSelectDate(day)}
+              className={classes.join(' ')}
+              onClick={dayActivities ? () => onSelectDate(day) : undefined}
             >
               <span className="calendar-grid__day">{day}</span>
-              {hasActivities && (
+              {dayActivities && (
                 <div className="calendar-grid__dots">
-                  {dayActivities!.slice(0, 4).map((a, i) => (
+                  {dayActivities.slice(0, MAX_DOTS).map((a) => (
                     <span
-                      key={i}
+                      key={a.id}
                       className="calendar-grid__dot"
                       style={{ background: getTypeConfig(a.type).color }}
                     />
