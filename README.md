@@ -2,7 +2,7 @@
 
 记录看过的展览、演出、密室、剧本杀、景点等线下活动，按时间线 / 日历回顾，并在中国地图上点亮足迹。
 
-技术栈：React 19 + TypeScript + Vite 7 + react-vant（移动端组件库）+ Zustand（状态管理）+ IndexedDB / idb（本地持久化）+ ECharts（足迹地图）。
+技术栈：React 19 + TypeScript + Vite 7 + antd-mobile（移动端组件库）+ Zustand（状态管理）+ IndexedDB / idb（本地持久化）+ ECharts（足迹地图）。
 
 ## 快速开始
 
@@ -38,7 +38,7 @@ src/
 ├── store/                  Zustand store、IndexedDB 持久化层（db.ts）、旧版 localStorage 数据迁移（legacy.ts）
 ├── services/amap.ts        高德 POI 搜索
 ├── hooks/useBack.ts        安全返回（无应用内历史时回退到兜底页）
-├── utils/                  日期、图片压缩、确认弹窗、备份导入导出、地点坐标
+├── utils/                  日期、图片压缩、轻提示与确认弹窗、备份导入导出、地点坐标
 ├── constants/              活动类型配置
 ├── data/mockData.ts        演示数据（首次打开时写入）
 └── types/                  类型定义
@@ -57,6 +57,9 @@ public/geo/china.json       中国省级行政区 GeoJSON（足迹地图用）
 
 ## 开发注意
 
-- 页面顶部导航统一使用 `components/PageNavBar`，不要直接给 react-vant 的 `NavBar` 传 `leftArrow`：
-  在 React 19 下会导致生产构建白屏（详见组件内注释）。
+- 页面顶部导航统一使用 `components/PageNavBar`；轻提示用 `utils/toast`，二次确认用 `utils/dialog`，
+  业务代码尽量不直接调用组件库的命令式 API，换库或调整样式时只改这几处。
+- antd-mobile 的命令式弹层（Toast / Dialog / ImageViewer.show 等）在 React 19 下依赖 `main.tsx` 中的
+  `unstableSetRender` 兼容设置（官方方案，见 https://mobile.ant.design/guide/v5-for-19 ），不要删除。
+- 组件库主题色通过 `index.css` 中的 `--adm-color-primary` 等 CSS 变量设置。
 - 足迹地图页懒加载，ECharts 按需引入（`echarts/core` + 所需图表/组件），新增图表类型时记得在 `MapPage` 中 `echarts.use` 注册。

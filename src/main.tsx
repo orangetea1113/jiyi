@@ -1,7 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { unstableSetRender } from 'antd-mobile'
-import 'react-vant/bundle/index.css'
 import './index.css'
 import App from './App.tsx'
 import { useActivityStore } from './store/useActivityStore'

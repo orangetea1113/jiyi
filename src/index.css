@@ -548,33 +548,6 @@ h1, h2, h3 {
   padding-top: 4px;
 }
 
-.field-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 16px;
-  background: #fff;
-  border-bottom: 1px solid var(--jiyi-border);
-}
-
-.field-row--col {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.field-row__label {
-  font-size: 14px;
-  color: var(--jiyi-text);
-  width: 6.2em;
-  flex-shrink: 0;
-}
-
-.photo-upload-area {
-  width: 100%;
-  padding: 8px 0 8px;
-}
-
 .form-bottom {
   padding: 16px;
   margin-top: 8px;
