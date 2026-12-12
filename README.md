@@ -52,6 +52,7 @@ public/geo/china.json       中国省级行政区 GeoJSON（足迹地图用）
 - 照片上传时会压缩为长边 1280px 的 JPEG（dataURL）随记录存储；写满时会提示。
 - 多个标签页通过 BroadcastChannel 同步修改。
 - 「我的 → 数据导出 / 数据导入」可导出全部记录为 JSON，或从备份合并 / 覆盖恢复。
+- 首次打开会写入一组示例记录（id 以 `mock-` 开头），Tab 页顶部提示条可一键清除；导出时不含示例记录，导入时也会忽略。
 - 升级数据结构时提高 `store/db.ts` 中的 `DB_VERSION`，在 `upgrade` 中按旧版本逐级迁移，**不要直接用 Mock 覆盖用户数据**。
 
 ## 开发注意

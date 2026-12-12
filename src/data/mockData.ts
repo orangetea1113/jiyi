@@ -1,5 +1,12 @@
 import type { Activity } from '../types'
 
+/** 示例记录的 id 前缀；用于识别、清除示例数据，以及导出 / 导入时排除 */
+const DEMO_ID_PREFIX = 'mock-'
+
+/** 是否为首次打开时写入的示例记录 */
+export const isDemoActivity = (a: { id?: unknown }) =>
+  String(a.id ?? '').startsWith(DEMO_ID_PREFIX)
+
 /** Mock 图片占位（用 emoji 可视化，实际项目替换为真实图片 URL） */
 const IMG = (emoji: string) =>
   `data:image/svg+xml,${encodeURIComponent(

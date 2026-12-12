@@ -28,16 +28,6 @@ const MAX_PHOTOS = 9
 const NOTE_MAX_LENGTH = 500
 const DEFAULT_TITLE = '未命名活动'
 
-/** OCR Mock 示例数据（接入真实识别服务后删除） */
-const OCR_SAMPLES: Record<ActivityType, { title: string; location: string; address: string }> = {
-  exhibition: { title: 'teamLab 无界美术馆', location: 'teamLab 无界', address: '黄浦区蒙自路 818 号' },
-  performance: { title: '《歌剧魅影》音乐剧', location: '上海大剧院', address: '黄浦区人民大道 300 号' },
-  escape_room: { title: '迷雾古堡密室逃脱', location: '迷雾沉浸式密室', address: '徐汇区天钥桥路 333 号' },
-  script_kill: { title: '《年轮》剧本杀', location: '探案馆·旗舰店', address: '黄浦区南京东路 300 号' },
-  sightseeing: { title: '外滩夜景漫步', location: '外滩', address: '黄浦区中山东一路' },
-  other: { title: DEFAULT_TITLE, location: '', address: '' },
-}
-
 /**
  * 新建/编辑记录页
  *
@@ -125,52 +115,18 @@ function ActivityForm({ existing, type }: { existing?: Activity; type: ActivityT
   const [photoItems, setPhotoItems] = useState<UploaderValueItem[]>(() =>
     initial.photos.map((url, i) => ({ url, key: `init-${i}` })),
   )
-  const [ocrStatus, setOcrStatus] = useState<'idle' | 'loading' | 'success' | 'fail'>('idle')
 
   const pickerRef = useRef<DateTimePickerInstance>(null)
   const savingRef = useRef(false)
-  const ocrTimerRef = useRef<number | undefined>(undefined)
 
-  useEffect(
-    () => () => {
-      window.clearTimeout(ocrTimerRef.current)
-      Toast.clear()
-    },
-    [],
-  )
+  // 离开页面时清掉未消失的提示（如定位成功）
+  useEffect(() => () => Toast.clear(), [])
 
   const setField = <K extends keyof ActivityFormData>(key: K, value: ActivityFormData[K]) =>
     setForm((f) => ({ ...f, [key]: value }))
 
   const current = normalize({ ...form, photos: toPhotoUrls(photoItems) })
   const isDirty = !isSameForm(current, normalize(initial))
-
-  // ── OCR（Mock：1.5s 后 80% 概率识别成功，只填充空字段） ──
-  const handleOCR = () => {
-    if (ocrStatus === 'loading') return
-    setOcrStatus('loading')
-    Toast.loading({ message: '识别中...', duration: 0, forbidClick: true })
-
-    window.clearTimeout(ocrTimerRef.current)
-    ocrTimerRef.current = window.setTimeout(() => {
-      Toast.clear()
-      const success = Math.random() < 0.8
-      if (success) {
-        const sample = OCR_SAMPLES[type]
-        setForm((f) => ({
-          ...f,
-          title: f.title || sample.title,
-          locationName: f.locationName || sample.location,
-          address: f.address || sample.address,
-        }))
-        Toast.success({ message: '识别成功！', duration: 1500 })
-      } else {
-        Toast.fail({ message: '未能识别到有效信息，请手动填写', duration: 2000 })
-      }
-      setOcrStatus(success ? 'success' : 'fail')
-      ocrTimerRef.current = window.setTimeout(() => setOcrStatus('idle'), 3000)
-    }, 1500)
-  }
 
   // ── 地点：手动修改名称后，之前搜索得到的坐标不再可信 ──
   const handleLocationInput = (value: string) => {
@@ -239,13 +195,6 @@ function ActivityForm({ existing, type }: { existing?: Activity; type: ActivityT
     ;(document.activeElement as HTMLElement | null)?.blur?.()
   }
 
-  const ocrText = {
-    idle: '📷 拍票根 / 海报 自动识别',
-    loading: '⏳ 识别中...',
-    success: '✅ 识别成功！已填入下方信息',
-    fail: '⚠️ 识别失败，请手动填写',
-  }[ocrStatus]
-
   const thisYear = new Date().getFullYear()
 
   return (
@@ -256,10 +205,6 @@ function ActivityForm({ existing, type }: { existing?: Activity; type: ActivityT
         rightText="保存"
         onClickRight={handleSave}
       />
-
-      <div className={`ocr-entry ocr-entry--${ocrStatus}`} onClick={handleOCR}>
-        {ocrText}
-      </div>
 
       <Cell title="活动类型" border>
         <Tag plain color={typeCfg.color}>

@@ -1,4 +1,5 @@
 import { isActivityType } from '../constants/activityTypes'
+import { isDemoActivity } from '../data/mockData'
 import type { Activity } from '../types'
 
 /** 导入方式：合并（按 id 去重，保留较新的版本）/ 覆盖（替换全部现有记录） */
@@ -6,7 +7,7 @@ export type ImportMode = 'merge' | 'replace'
 
 export interface ParsedBackup {
   activities: Activity[]
-  /** 格式不合法而被跳过的条数 */
+  /** 格式不合法而被跳过的条数（示例记录不计入，直接忽略） */
   skipped: number
 }
 
@@ -78,6 +79,8 @@ export function parseBackup(text: string): ParsedBackup {
   const seen = new Set<string>()
   let skipped = 0
   for (const raw of list) {
+    // 旧版导出可能带有示例记录：忽略，避免清除后又被导入回来
+    if (typeof raw === 'object' && raw !== null && isDemoActivity(raw)) continue
     const a = toActivity(raw)
     // 文件内重复 id 只保留第一条
     if (!a || seen.has(a.id)) {

@@ -1,5 +1,5 @@
 import type { Activity } from '../types'
-import { MOCK_ACTIVITIES } from '../data/mockData'
+import { isDemoActivity, MOCK_ACTIVITIES } from '../data/mockData'
 
 /**
  * 旧版存储（zustand persist + localStorage）的一次性迁移。
@@ -30,7 +30,7 @@ export function readLegacyStore(): Activity[] | null {
   if ((payload.version ?? 0) < 2) {
     // v2 新增 province/city，并扩充了多城市 Mock：用户记录补字段，旧 Mock 换成新版
     const userRecords = old
-      .filter((a) => !String(a.id ?? '').startsWith('mock-'))
+      .filter((a) => !isDemoActivity(a))
       .map((a) => ({ ...a, province: a.province ?? null, city: a.city ?? null }) as Activity)
     return [...userRecords, ...MOCK_ACTIVITIES]
   }

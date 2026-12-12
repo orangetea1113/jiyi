@@ -6,10 +6,16 @@ import { ACTIVITY_TYPES } from '../constants/activityTypes'
 import { formatDateForFile } from '../utils/date'
 import { parseBackup, type ImportMode, type ParsedBackup } from '../utils/backup'
 import { confirmDanger } from '../utils/dialog'
+import { isDemoActivity } from '../data/mockData'
 import type { Activity } from '../types'
 
-/** 导出为 JSON 文件下载 */
-function exportJson(activities: Activity[]) {
+/** 导出为 JSON 文件下载（不含示例记录） */
+function exportJson(all: Activity[]) {
+  const activities = all.filter((a) => !isDemoActivity(a))
+  if (activities.length === 0) {
+    Toast('还没有自己的记录可以导出')
+    return
+  }
   const blob = new Blob([JSON.stringify(activities, null, 2)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')

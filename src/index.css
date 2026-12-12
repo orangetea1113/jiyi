@@ -410,37 +410,47 @@ h1, h2, h3 {
   cursor: pointer;
 }
 
-/* ---------- 表单页 ---------- */
-.ocr-entry {
-  margin: 12px;
-  padding: 14px;
-  background: linear-gradient(135deg, #1989fa, #4aa8ff);
-  border-radius: 999px;
-  text-align: center;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 600;
+/* ---------- 示例数据提示条 ---------- */
+.demo-notice {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  background: #fffbe8;
+  border-bottom: 1px solid #fbe9b7;
+  font-size: 12px;
+  color: #ed6a0c;
+}
+
+.demo-notice__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.demo-notice__clear,
+.demo-notice__close {
+  border: none;
+  background: none;
   cursor: pointer;
-  transition: all 0.2s;
-  box-shadow: 0 4px 12px rgba(25, 137, 250, 0.28);
+  color: inherit;
 }
 
-.ocr-entry:active {
-  transform: scale(0.98);
-  box-shadow: 0 2px 6px rgba(25, 137, 250, 0.2);
+.demo-notice__clear {
+  padding: 2px 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 12px;
 }
 
-.ocr-entry--success {
-  background: linear-gradient(135deg, #07c160, #35d47c);
-  box-shadow: 0 4px 12px rgba(7, 193, 96, 0.28);
+.demo-notice__close {
+  padding: 0 6px;
+  font-size: 18px;
+  line-height: 1;
+  opacity: 0.6;
 }
 
-.ocr-entry--loading {
-  background: linear-gradient(135deg, #ff976a, #ffb48a);
-  box-shadow: 0 4px 12px rgba(255, 151, 106, 0.28);
-  pointer-events: none;
-}
-
+/* ---------- 表单页 ---------- */
 .form-fields {
   margin-top: 8px;
   background: #fff;

@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { Toast } from 'react-vant'
 import type { Activity, ActivityFormData } from '../types'
-import { MOCK_ACTIVITIES } from '../data/mockData'
+import { isDemoActivity, MOCK_ACTIVITIES } from '../data/mockData'
 import { mergeActivities, type ImportMode } from '../utils/backup'
 import {
   isInitialized,
@@ -28,6 +28,8 @@ interface ActivityStore {
   updateActivity: (id: string, data: Partial<ActivityFormData>) => Promise<boolean>
   /** 删除记录；写入失败返回 false */
   deleteActivity: (id: string) => Promise<boolean>
+  /** 清除全部示例记录；写入失败返回 false */
+  clearDemoData: () => Promise<boolean>
   /**
    * 导入备份（记录需已通过 parseBackup 校验）。
    * 写入失败返回 null；成功返回新增 / 更新条数（覆盖模式下 updated 恒为 0）。
@@ -133,6 +135,14 @@ export const useActivityStore = create<ActivityStore>()((set, get) => ({
   deleteActivity: async (id) => {
     if (!(await write(() => saveActivities([], [id])))) return false
     set((s) => ({ activities: s.activities.filter((a) => a.id !== id) }))
+    return true
+  },
+
+  clearDemoData: async () => {
+    const ids = get().activities.filter(isDemoActivity).map((a) => a.id)
+    if (ids.length === 0) return true
+    if (!(await write(() => saveActivities([], ids)))) return false
+    set((s) => ({ activities: s.activities.filter((a) => !isDemoActivity(a)) }))
     return true
   },
 
