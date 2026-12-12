@@ -1,5 +1,7 @@
 import { lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { Button } from 'react-vant'
+import { useActivityStore } from './store/useActivityStore'
 import AppLayout from './layouts/AppLayout'
 import PageErrorBoundary from './components/PageErrorBoundary'
 import HomePage from './pages/HomePage'
@@ -28,6 +30,22 @@ const MapPage = lazy(() => import('./pages/MapPage'))
  *   /privacy               隐私政策
  */
 export default function App() {
+  const status = useActivityStore((s) => s.status)
+
+  // 数据加载完成前不渲染页面：避免直接打开详情页时闪现「记录不存在」
+  if (status === 'loading') return <div className="page-loading">加载中...</div>
+  if (status === 'error') {
+    return (
+      <div className="error-fallback">
+        <p>无法读取本地数据</p>
+        <p className="error-fallback__sub">请确认浏览器未禁用网站数据存储（如部分隐私模式）</p>
+        <Button plain type="danger" size="small" round onClick={() => window.location.reload()}>
+          重新加载
+        </Button>
+      </div>
+    )
+  }
+
   return (
     <BrowserRouter>
       <PageErrorBoundary>

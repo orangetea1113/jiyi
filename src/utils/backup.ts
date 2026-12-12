@@ -92,6 +92,8 @@ export function parseBackup(text: string): ParsedBackup {
 
 export interface MergeResult {
   activities: Activity[]
+  /** 需要写入存储的记录（新增 + 被更新） */
+  changed: Activity[]
   added: number
   updated: number
 }
@@ -99,19 +101,24 @@ export interface MergeResult {
 /** 按 id 合并：新 id 追加；已存在的 id 仅当导入版本更新（updatedAt 更大）时替换 */
 export function mergeActivities(current: Activity[], incoming: Activity[]): MergeResult {
   const byId = new Map(incoming.map((a) => [a.id, a]))
-  let updated = 0
+  const updated: Activity[] = []
 
   const merged = current.map((a) => {
     const next = byId.get(a.id)
     if (!next) return a
     byId.delete(a.id)
     if (next.updatedAt > a.updatedAt) {
-      updated++
+      updated.push(next)
       return next
     }
     return a
   })
 
   const added = [...byId.values()]
-  return { activities: [...added, ...merged], added: added.length, updated }
+  return {
+    activities: [...added, ...merged],
+    changed: [...added, ...updated],
+    added: added.length,
+    updated: updated.length,
+  }
 }

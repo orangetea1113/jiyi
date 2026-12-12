@@ -26,7 +26,7 @@ function ActivityCard({ activity, showDate = true }: ActivityCardProps) {
 
   const handleDelete = async () => {
     if (!(await confirmDelete())) return
-    if (!deleteActivity(activity.id)) return // 写入失败时 store 已回滚并提示
+    if (!(await deleteActivity(activity.id))) return // 写入失败时 store 已提示
     Toast.success({ message: '已删除', duration: 1200 })
   }
 

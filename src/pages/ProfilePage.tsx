@@ -79,8 +79,8 @@ export default function ProfilePage() {
       return
     }
 
-    const result = importActivities(backup.activities, mode)
-    if (!result) return // 写入失败：store 已回滚并提示「存储空间不足」
+    const result = await importActivities(backup.activities, mode)
+    if (!result) return // 写入失败：store 已提示原因
 
     const parts =
       mode === 'replace'

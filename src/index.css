@@ -797,7 +797,12 @@ h1, h2, h3 {
   color: var(--jiyi-text-secondary);
 }
 
-/* 路由懒加载占位 */
+.error-fallback__sub {
+  margin: -4px 0 16px;
+  font-size: 12px;
+}
+
+/* 路由懒加载 / 数据加载占位 */
 .page-loading {
   display: flex;
   align-items: center;

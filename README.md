@@ -2,7 +2,7 @@
 
 记录看过的展览、演出、密室、剧本杀、景点等线下活动，按时间线 / 日历回顾，并在中国地图上点亮足迹。
 
-技术栈：React 19 + TypeScript + Vite 7 + react-vant（移动端组件库）+ Zustand（状态与本地持久化）+ ECharts（足迹地图）。
+技术栈：React 19 + TypeScript + Vite 7 + react-vant（移动端组件库）+ Zustand（状态管理）+ IndexedDB / idb（本地持久化）+ ECharts（足迹地图）。
 
 ## 快速开始
 
@@ -35,10 +35,10 @@ src/
 ├── layouts/AppLayout.tsx   底部 Tab 布局（含页面级错误边界）
 ├── pages/                  页面：首页、足迹地图、我的、列表、详情、表单、隐私政策
 ├── components/             通用组件（PageNavBar、ActivityCard、CalendarGrid ...）
-├── store/                  Zustand store（localStorage 持久化 + 跨标签页同步）
+├── store/                  Zustand store、IndexedDB 持久化层（db.ts）、旧版 localStorage 数据迁移（legacy.ts）
 ├── services/amap.ts        高德 POI 搜索
 ├── hooks/useBack.ts        安全返回（无应用内历史时回退到兜底页）
-├── utils/                  日期、图片压缩、确认弹窗
+├── utils/                  日期、图片压缩、确认弹窗、备份导入导出、地点坐标
 ├── constants/              活动类型配置
 ├── data/mockData.ts        演示数据（首次打开时写入）
 └── types/                  类型定义
@@ -47,10 +47,12 @@ public/geo/china.json       中国省级行政区 GeoJSON（足迹地图用）
 
 ## 数据说明
 
-- 所有数据保存在浏览器 localStorage（key：`ji-yi-store`），无后端。
-- 照片上传时会压缩为长边 1280px 的 JPEG 再存储；localStorage 容量有限（通常 5MB），写满时会提示。
-- 「我的 → 数据导出」可导出全部记录为 JSON。
-- store 带版本号，升级数据结构时请在 `migrate` 中做字段迁移，**不要直接用 Mock 覆盖用户数据**。
+- 所有数据保存在浏览器 IndexedDB（库名 `ji-yi`，每条记录一行），无后端。增删改只写涉及的记录，容量取决于磁盘空间。
+- 旧版本存在 localStorage（key：`ji-yi-store`）的数据会在首次启动时自动迁移到 IndexedDB，成功后清除。
+- 照片上传时会压缩为长边 1280px 的 JPEG（dataURL）随记录存储；写满时会提示。
+- 多个标签页通过 BroadcastChannel 同步修改。
+- 「我的 → 数据导出 / 数据导入」可导出全部记录为 JSON，或从备份合并 / 覆盖恢复。
+- 升级数据结构时提高 `store/db.ts` 中的 `DB_VERSION`，在 `upgrade` 中按旧版本逐级迁移，**不要直接用 Mock 覆盖用户数据**。
 
 ## 开发注意
 

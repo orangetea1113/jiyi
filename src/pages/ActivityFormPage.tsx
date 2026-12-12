@@ -212,15 +212,17 @@ function ActivityForm({ existing, type }: { existing?: Activity; type: ActivityT
     back()
   }
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (savingRef.current) return // 防止连点重复保存
     savingRef.current = true
 
     const data = { ...current, title: current.title || DEFAULT_TITLE }
 
-    const saved = existing ? updateActivity(existing.id, data) : addActivity(data) !== null
+    const saved = existing
+      ? await updateActivity(existing.id, data)
+      : (await addActivity(data)) !== null
     if (!saved) {
-      // 写入失败：store 已回滚并弹出「存储空间不足」，留在当前页让用户调整（如删减照片）
+      // 写入失败：store 已提示原因（如存储空间不足），留在当前页让用户调整
       savingRef.current = false
       return
     }

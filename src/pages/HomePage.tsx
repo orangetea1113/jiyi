@@ -20,7 +20,7 @@ type ViewMode = 'list' | 'calendar'
  * - 列表 / 日历视图切换
  * - 横向类型筛选（对列表、日历圆点、当日列表同时生效）
  * - 记录卡片列表（左滑删除、点击跳详情）
- * - 下拉刷新（从本地存储重新读取，同步其它标签页的修改）
+ * - 下拉刷新（从本地存储重新读取）
  */
 export default function HomePage() {
   const navigate = useNavigate()
@@ -68,7 +68,7 @@ export default function HomePage() {
     setSelectedDay(null)
   }
 
-  const onRefresh = () => useActivityStore.persist.rehydrate()
+  const reload = useActivityStore((s) => s.reload)
 
   const goNew = () =>
     navigate(activeType === 'all' ? '/activities/new' : `/activities/new?type=${activeType}`)
@@ -96,7 +96,7 @@ export default function HomePage() {
       <TypeFilterBar active={activeType} onChange={handleTypeChange} />
 
       {viewMode === 'list' ? (
-        <PullRefresh onRefresh={onRefresh} successText="已是最新">
+        <PullRefresh onRefresh={reload} successText="已是最新">
           {monthActivities.length > 0 ? (
             <div className="card-list">
               {monthActivities.map((a) => (
