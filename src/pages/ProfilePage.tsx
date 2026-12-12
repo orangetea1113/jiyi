@@ -1,9 +1,11 @@
-import { useMemo } from 'react'
+import { useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Cell, CellGroup, Progress, Tag } from 'react-vant'
+import { ActionSheet, Cell, CellGroup, Progress, Tag, Toast } from 'react-vant'
 import { useActivityStore } from '../store/useActivityStore'
 import { ACTIVITY_TYPES } from '../constants/activityTypes'
 import { formatDateForFile } from '../utils/date'
+import { parseBackup, type ImportMode, type ParsedBackup } from '../utils/backup'
+import { confirmDanger } from '../utils/dialog'
 import type { Activity } from '../types'
 
 /** 导出为 JSON 文件下载 */
@@ -21,6 +23,11 @@ function exportJson(activities: Activity[]) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+const IMPORT_ACTIONS: { name: string; subname: string; color?: string; mode: ImportMode }[] = [
+  { name: '合并导入', subname: '保留现有记录，相同记录取较新的版本', mode: 'merge' },
+  { name: '覆盖导入', subname: '清空现有全部记录，替换为备份内容', color: '#ee0a24', mode: 'replace' },
+]
+
 /**
  * 个人中心 / 统计页（04 文档页面 5）
  *
@@ -28,11 +35,60 @@ function exportJson(activities: Activity[]) {
  * - 统计卡片：总计/今年/本月
  * - 类型分布进度条（各类型占比可视化）
  * - 分类管理列表：点击跳转到筛选列表页
- * - 设置入口：数据导出、隐私政策
+ * - 设置入口：数据导出 / 导入、隐私政策
  */
 export default function ProfilePage() {
   const navigate = useNavigate()
   const activities = useActivityStore((s) => s.activities)
+  const importActivities = useActivityStore((s) => s.importActivities)
+
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  // 已解析、等待用户选择导入方式的备份
+  const [pendingImport, setPendingImport] = useState<ParsedBackup | null>(null)
+
+  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = '' // 允许再次选择同一个文件
+    if (!file) return
+
+    try {
+      const parsed = parseBackup(await file.text())
+      if (parsed.activities.length === 0) {
+        Toast.fail('文件中没有可导入的记录')
+        return
+      }
+      setPendingImport(parsed)
+    } catch (err) {
+      Toast.fail(err instanceof Error ? err.message : '文件读取失败')
+    }
+  }
+
+  const handleImportSelect = async (mode: ImportMode) => {
+    const backup = pendingImport
+    setPendingImport(null)
+    if (!backup) return
+
+    if (
+      mode === 'replace' &&
+      !(await confirmDanger({
+        title: '确定覆盖？',
+        message: `现有 ${activities.length} 条记录将被替换为备份中的 ${backup.activities.length} 条，此操作不可恢复`,
+        confirmText: '覆盖',
+      }))
+    ) {
+      return
+    }
+
+    const result = importActivities(backup.activities, mode)
+    if (!result) return // 写入失败：store 已回滚并提示「存储空间不足」
+
+    const parts =
+      mode === 'replace'
+        ? [`已导入 ${result.added} 条`]
+        : [`新增 ${result.added} 条`, `更新 ${result.updated} 条`]
+    if (backup.skipped > 0) parts.push(`跳过 ${backup.skipped} 条无效记录`)
+    Toast.success({ message: parts.join('\n'), duration: 2000 })
+  }
 
   // 统计数据（单次遍历）
   const stats = useMemo(() => {
@@ -117,8 +173,36 @@ export default function ProfilePage() {
       <div className="section-title">──── 设置 ────</div>
       <CellGroup inset border>
         <Cell title="📤 数据导出" value="JSON 格式" isLink onClick={() => exportJson(activities)} />
+        <Cell
+          title="📥 数据导入"
+          value="从备份恢复"
+          isLink
+          onClick={() => fileInputRef.current?.click()}
+        />
         <Cell title="🔒 关于我们 / 隐私政策" isLink onClick={() => navigate('/privacy')} />
       </CellGroup>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="application/json,.json"
+        hidden
+        onChange={handleFileChange}
+      />
+      <ActionSheet
+        visible={pendingImport !== null}
+        title="选择导入方式"
+        description={
+          pendingImport &&
+          `备份中共 ${pendingImport.activities.length} 条有效记录` +
+            (pendingImport.skipped > 0 ? `（${pendingImport.skipped} 条格式无效，将跳过）` : '')
+        }
+        actions={IMPORT_ACTIONS}
+        cancelText="取消"
+        onSelect={(_, index) => handleImportSelect(IMPORT_ACTIONS[index].mode)}
+        onCancel={() => setPendingImport(null)}
+        onClose={() => setPendingImport(null)}
+      />
 
       {/* 底部信息 */}
       <div className="profile-footer">

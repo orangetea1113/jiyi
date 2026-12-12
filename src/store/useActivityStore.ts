@@ -3,6 +3,7 @@ import { createJSONStorage, persist, type StateStorage } from 'zustand/middlewar
 import { Toast } from 'react-vant'
 import type { Activity, ActivityFormData } from '../types'
 import { MOCK_ACTIVITIES } from '../data/mockData'
+import { mergeActivities, type ImportMode } from '../utils/backup'
 
 const STORAGE_KEY = 'ji-yi-store'
 const STORE_VERSION = 2
@@ -15,6 +16,14 @@ interface ActivityStore {
   updateActivity: (id: string, data: Partial<ActivityFormData>) => boolean
   /** 删除记录；持久化失败时回滚并返回 false */
   deleteActivity: (id: string) => boolean
+  /**
+   * 导入备份（记录需已通过 parseBackup 校验）。
+   * 持久化失败时回滚并返回 null；成功返回新增 / 更新条数（覆盖模式下 updated 恒为 0）。
+   */
+  importActivities: (
+    incoming: Activity[],
+    mode: ImportMode,
+  ) => { added: number; updated: number } | null
 }
 
 function createId(): string {
@@ -96,6 +105,16 @@ export const useActivityStore = create<ActivityStore>()(
           ),
 
         deleteActivity: (id) => commit((list) => list.filter((a) => a.id !== id)),
+
+        importActivities: (incoming, mode) => {
+          if (mode === 'replace') {
+            return commit(() => incoming) ? { added: incoming.length, updated: 0 } : null
+          }
+          const result = mergeActivities(get().activities, incoming)
+          return commit(() => result.activities)
+            ? { added: result.added, updated: result.updated }
+            : null
+        },
       }
     },
     {
