@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Tabs, Toast } from 'react-vant'
+import { Tabs } from 'react-vant'
 import * as echarts from 'echarts/core'
 import { EffectScatterChart, MapChart } from 'echarts/charts'
 import type { EffectScatterSeriesOption, MapSeriesOption } from 'echarts/charts'
@@ -14,6 +14,7 @@ import { CanvasRenderer } from 'echarts/renderers'
 import { useActivityStore } from '../store/useActivityStore'
 import { getTypeConfig, PRIMARY_COLOR } from '../constants/activityTypes'
 import { formatDate } from '../utils/date'
+import { toast } from '../utils/toast'
 import { coordKey } from '../utils/location'
 import type { Activity } from '../types'
 import PageNavBar from '../components/PageNavBar'
@@ -240,7 +241,7 @@ export default function MapPage() {
         const key = (params.data as { groupKey?: string } | undefined)?.groupKey
         if (key) setSelectedKey(key)
       } else if (params.seriesType === 'map' && typeof params.value === 'number') {
-        Toast(`${params.name} · 共 ${params.value} 次打卡`)
+        toast.info(`${params.name} · 共 ${params.value} 次打卡`)
       }
     })
     // 点击地图空白处关闭地点卡片

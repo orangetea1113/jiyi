@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Button, Image, ImagePreview, Rate, Swiper, Tag, Toast } from 'react-vant'
+import { Button, Image, ImagePreview, Rate, Swiper, Tag } from 'react-vant'
+import { toast } from '../utils/toast'
 import { useActivity, useActivityStore } from '../store/useActivityStore'
 import { getTypeConfig } from '../constants/activityTypes'
 import { formatDateTime } from '../utils/date'
@@ -36,7 +37,7 @@ export default function ActivityDetailPage() {
     // 先离开页面再删除，避免删除后瞬间渲染出「记录不存在」
     navigate('/', { replace: true })
     // 写入失败时 store 已提示，记录仍在
-    if (await deleteActivity(activity.id)) Toast.success({ message: '已删除', duration: 1200 })
+    if (await deleteActivity(activity.id)) toast.success('已删除', 1200)
   }
 
   return (

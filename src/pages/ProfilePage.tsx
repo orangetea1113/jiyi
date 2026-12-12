@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ActionSheet, Cell, CellGroup, Progress, Tag, Toast } from 'react-vant'
+import { ActionSheet, Cell, CellGroup, Progress, Tag } from 'react-vant'
 import { useActivityStore } from '../store/useActivityStore'
 import { ACTIVITY_TYPES } from '../constants/activityTypes'
 import { formatDateForFile } from '../utils/date'
 import { parseBackup, type ImportMode, type ParsedBackup } from '../utils/backup'
 import { confirmDanger } from '../utils/dialog'
+import { toast } from '../utils/toast'
 import { isDemoActivity } from '../data/mockData'
 import type { Activity } from '../types'
 
@@ -13,7 +14,7 @@ import type { Activity } from '../types'
 function exportJson(all: Activity[]) {
   const activities = all.filter((a) => !isDemoActivity(a))
   if (activities.length === 0) {
-    Toast('还没有自己的记录可以导出')
+    toast.info('还没有自己的记录可以导出')
     return
   }
   const blob = new Blob([JSON.stringify(activities, null, 2)], { type: 'application/json' })
@@ -60,12 +61,12 @@ export default function ProfilePage() {
     try {
       const parsed = parseBackup(await file.text())
       if (parsed.activities.length === 0) {
-        Toast.fail('文件中没有可导入的记录')
+        toast.fail('文件中没有可导入的记录')
         return
       }
       setPendingImport(parsed)
     } catch (err) {
-      Toast.fail(err instanceof Error ? err.message : '文件读取失败')
+      toast.fail(err instanceof Error ? err.message : '文件读取失败')
     }
   }
 
@@ -93,7 +94,7 @@ export default function ProfilePage() {
         ? [`已导入 ${result.added} 条`]
         : [`新增 ${result.added} 条`, `更新 ${result.updated} 条`]
     if (backup.skipped > 0) parts.push(`跳过 ${backup.skipped} 条无效记录`)
-    Toast.success({ message: parts.join('\n'), duration: 2000 })
+    toast.success(parts.join('\n'), 2000)
   }
 
   // 统计数据（单次遍历）

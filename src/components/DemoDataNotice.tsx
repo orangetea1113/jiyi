@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Toast } from 'react-vant'
+import { toast } from '../utils/toast'
 import { useActivityStore } from '../store/useActivityStore'
 import { isDemoActivity } from '../data/mockData'
 import { confirmDanger } from '../utils/dialog'
@@ -23,7 +23,7 @@ export default function DemoDataNotice() {
       message: `将删除 ${demoCount} 条示例记录，你自己添加的记录不受影响`,
       confirmText: '清除',
     })
-    if (ok && (await clearDemoData())) Toast.success({ message: '已清除示例数据', duration: 1200 })
+    if (ok && (await clearDemoData())) toast.success('已清除示例数据', 1200)
   }
 
   return (

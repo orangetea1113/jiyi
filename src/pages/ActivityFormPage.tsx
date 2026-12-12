@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useRef, useState, type MouseEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   Button,
@@ -7,7 +7,6 @@ import {
   Field,
   Rate,
   Tag,
-  Toast,
   Uploader,
   type DateTimePickerInstance,
   type UploaderValueItem,
@@ -16,6 +15,7 @@ import { useActivity, useActivityStore } from '../store/useActivityStore'
 import { getTypeConfig, isActivityType } from '../constants/activityTypes'
 import { formatDateTime } from '../utils/date'
 import { compressImage } from '../utils/image'
+import { toast } from '../utils/toast'
 import { confirmDanger } from '../utils/dialog'
 import { useBack } from '../hooks/useBack'
 import LocationSearchField from '../components/LocationSearchField'
@@ -96,7 +96,7 @@ async function uploadPhoto(file: File): Promise<UploaderValueItem> {
   try {
     return { url: await compressImage(file) }
   } catch (err) {
-    Toast.fail(err instanceof Error ? err.message : '图片处理失败')
+    toast.fail(err instanceof Error ? err.message : '图片处理失败')
     throw err
   }
 }
@@ -118,9 +118,6 @@ function ActivityForm({ existing, type }: { existing?: Activity; type: ActivityT
 
   const pickerRef = useRef<DateTimePickerInstance>(null)
   const savingRef = useRef(false)
-
-  // 离开页面时清掉未消失的提示（如定位成功）
-  useEffect(() => () => Toast.clear(), [])
 
   const setField = <K extends keyof ActivityFormData>(key: K, value: ActivityFormData[K]) =>
     setForm((f) => ({ ...f, [key]: value }))
@@ -149,7 +146,7 @@ function ActivityForm({ existing, type }: { existing?: Activity; type: ActivityT
     }))
     if (poi.province) {
       const place = poi.province === poi.city ? poi.city : `${poi.province} ${poi.city}`
-      Toast.success({ message: `已定位：${place}`, duration: 1500 })
+      toast.success(`已定位：${place}`)
     }
   }
 
@@ -183,7 +180,7 @@ function ActivityForm({ existing, type }: { existing?: Activity; type: ActivityT
       return
     }
 
-    Toast.success({ message: existing ? '✨ 已更新' : '✨ 已记录', duration: 1200 })
+    toast.success(existing ? '已更新' : '已记录', 1200)
     if (existing) back()
     else navigate('/', { replace: true })
   }

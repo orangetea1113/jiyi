@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Rate, SwipeCell, Toast } from 'react-vant'
+import { Button, Rate, SwipeCell } from 'react-vant'
+import { toast } from '../utils/toast'
 import type { Activity } from '../types'
 import { getTypeConfig } from '../constants/activityTypes'
 import { formatDate } from '../utils/date'
@@ -27,7 +28,7 @@ function ActivityCard({ activity, showDate = true }: ActivityCardProps) {
   const handleDelete = async () => {
     if (!(await confirmDelete())) return
     if (!(await deleteActivity(activity.id))) return // 写入失败时 store 已提示
-    Toast.success({ message: '已删除', duration: 1200 })
+    toast.success('已删除', 1200)
   }
 
   return (

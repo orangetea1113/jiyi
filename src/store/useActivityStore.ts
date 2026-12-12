@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { Toast } from 'react-vant'
+import { toast } from '../utils/toast'
 import type { Activity, ActivityFormData } from '../types'
 import { isDemoActivity, MOCK_ACTIVITIES } from '../data/mockData'
 import { mergeActivities, type ImportMode } from '../utils/backup'
@@ -61,12 +61,12 @@ async function write(op: () => Promise<void>): Promise<boolean> {
     return true
   } catch (err) {
     console.error('[store] 写入失败', err)
-    Toast.fail({
-      message: isQuotaError(err)
+    toast.fail(
+      isQuotaError(err)
         ? '存储空间不足，本次修改未能保存。\n请删除部分照片或导出数据后重试'
         : '保存失败，请重试',
-      duration: 3000,
-    })
+      3000,
+    )
     return false
   }
 }

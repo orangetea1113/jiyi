@@ -4,6 +4,10 @@
    ============================================================ */
 
 :root {
+  /* antd-mobile 主题：主色与危险色统一为品牌红 */
+  --adm-color-primary: #ee0a24;
+  --adm-color-danger: #ee0a24;
+
   --jiyi-primary: #ee0a24;
   --jiyi-primary-light: #ff4d5e;
   --jiyi-bg: #f7f8fa;
@@ -797,6 +801,16 @@ h1, h2, h3 {
   font-size: 12px;
   color: #07c160;
   background: #f0fff4;
+}
+
+/* ---------- antd-mobile 全局覆盖 ---------- */
+/* 提示文字中的 \n 按换行显示 */
+.adm-toast-main {
+  white-space: pre-line;
+}
+
+.dialog-danger-text {
+  color: var(--adm-color-danger);
 }
 
 /* 错误边界兜底 */
