@@ -1,4 +1,4 @@
-import { Popup } from 'react-vant'
+import { Popup } from 'antd-mobile'
 import { ACTIVITY_TYPES } from '../constants/activityTypes'
 import type { ActivityType } from '../types'
 
@@ -22,10 +22,11 @@ export default function TypeSelectorPopup({
   return (
     <Popup
       visible={visible}
+      onMaskClick={onClose}
       onClose={onClose}
       position="bottom"
-      round
-      closeable
+      showCloseButton
+      bodyClassName="type-selector-popup"
     >
       <div className="type-selector">
         <div className="type-selector__title">≡ 选择活动类型</div>

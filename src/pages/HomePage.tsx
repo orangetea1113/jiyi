@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { PullRefresh, Tabs } from 'react-vant'
+import { PullRefresh } from 'react-vant'
+import { Tabs } from 'antd-mobile'
 import { useActivityStore } from '../store/useActivityStore'
 import MonthNavigator from '../components/MonthNavigator'
 import TypeFilterBar from '../components/TypeFilterBar'
 import ActivityCard from '../components/ActivityCard'
 import EmptyState from '../components/EmptyState'
 import CalendarGrid from '../components/CalendarGrid'
-import { PRIMARY_COLOR } from '../constants/activityTypes'
 import { isInMonth, shiftMonth } from '../utils/date'
 import type { ActivityType } from '../types'
 
@@ -83,14 +83,13 @@ export default function HomePage() {
       />
 
       <Tabs
-        active={viewMode}
+        className="view-tabs"
+        activeKey={viewMode}
         onChange={(v) => setViewMode(v as ViewMode)}
-        color={PRIMARY_COLOR}
-        titleInactiveColor="#969799"
-        titleActiveColor={PRIMARY_COLOR}
+        activeLineMode="fixed"
       >
-        <Tabs.TabPane title="📋 列表" name="list" />
-        <Tabs.TabPane title="📅 日历" name="calendar" />
+        <Tabs.Tab title="📋 列表" key="list" />
+        <Tabs.Tab title="📅 日历" key="calendar" />
       </Tabs>
 
       <TypeFilterBar active={activeType} onChange={handleTypeChange} />

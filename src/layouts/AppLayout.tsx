@@ -1,10 +1,9 @@
 import { Suspense, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Tabbar } from 'react-vant'
+import { TabBar } from 'antd-mobile'
 import TypeSelectorPopup from '../components/TypeSelectorPopup'
 import PageErrorBoundary from '../components/PageErrorBoundary'
 import DemoDataNotice from '../components/DemoDataNotice'
-import { PRIMARY_COLOR } from '../constants/activityTypes'
 import type { ActivityType } from '../types'
 
 const TABS = [
@@ -29,7 +28,7 @@ export default function AppLayout() {
 
   const active = TABS.find((t) => t.path === pathname)?.name ?? ''
 
-  const handleTabChange = (name: string | number) => {
+  const handleTabChange = (name: string) => {
     const tab = TABS.find((t) => t.name === name)
     if (!tab) return
     if (tab.path === null) setTypeSelectorVisible(true)
@@ -52,24 +51,17 @@ export default function AppLayout() {
       </main>
 
       <div className="app-tabbar">
-        <Tabbar
-          value={active}
-          fixed={false}
-          border={false}
-          activeColor={PRIMARY_COLOR}
-          onChange={handleTabChange}
-        >
+        {/* 受控：高亮始终跟随当前路由；点击「记录」只弹窗，不改变高亮 */}
+        <TabBar activeKey={active} onChange={handleTabChange}>
           {TABS.map((t) => (
-            <Tabbar.Item
+            <TabBar.Item
               key={t.name}
-              name={t.name}
               icon={t.icon}
+              title={t.label}
               className={t.path === null ? 'tabbar-add' : undefined}
-            >
-              {t.label}
-            </Tabbar.Item>
+            />
           ))}
-        </Tabbar>
+        </TabBar>
       </div>
 
       <TypeSelectorPopup

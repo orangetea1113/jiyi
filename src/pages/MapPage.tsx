@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Tabs } from 'react-vant'
+import { Tabs } from 'antd-mobile'
 import * as echarts from 'echarts/core'
 import { EffectScatterChart, MapChart } from 'echarts/charts'
 import type { EffectScatterSeriesOption, MapSeriesOption } from 'echarts/charts'
@@ -280,13 +280,13 @@ export default function MapPage() {
 
       <div className="map-mode-tabs">
         <Tabs
-          active={mode}
+          className="view-tabs"
+          activeKey={mode}
           onChange={(v) => switchMode(v as MapMode)}
-          color={PRIMARY_COLOR}
-          lineWidth={28}
+          activeLineMode="fixed"
         >
-          <Tabs.TabPane title="✨ 光晕足迹" name="glow" />
-          <Tabs.TabPane title="🔥 省份热力" name="heat" />
+          <Tabs.Tab title="✨ 光晕足迹" key="glow" />
+          <Tabs.Tab title="🔥 省份热力" key="heat" />
         </Tabs>
       </div>
 
