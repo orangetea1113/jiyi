@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Rate, SwipeCell } from 'react-vant'
+import { Rate, SwipeAction } from 'antd-mobile'
 import { toast } from '../utils/toast'
 import type { Activity } from '../types'
 import { getTypeConfig } from '../constants/activityTypes'
@@ -32,13 +32,7 @@ function ActivityCard({ activity, showDate = true }: ActivityCardProps) {
   }
 
   return (
-    <SwipeCell
-      rightAction={
-        <Button type="danger" square style={{ height: '100%' }} onClick={handleDelete}>
-          删除
-        </Button>
-      }
-    >
+    <SwipeAction rightActions={[{ key: 'delete', text: '删除', color: 'danger', onClick: handleDelete }]}>
       <div className="record-card" onClick={() => navigate(`/activities/${activity.id}`)}>
         <div
           className="record-card__thumb"
@@ -56,12 +50,14 @@ function ActivityCard({ activity, showDate = true }: ActivityCardProps) {
             <span className="record-card__type" style={{ color: typeCfg.color, background: typeCfg.bg }}>
               {typeCfg.icon} {typeCfg.label}
             </span>
-            {activity.rating > 0 && <Rate value={activity.rating} readOnly size="14" voidColor="#eee" />}
+            {activity.rating > 0 && (
+              <Rate className="record-card__rate" value={activity.rating} readOnly />
+            )}
             {showDate && <span className="record-card__date">{formatDate(activity.startTime)}</span>}
           </div>
         </div>
       </div>
-    </SwipeCell>
+    </SwipeAction>
   )
 }
 

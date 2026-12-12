@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { PullRefresh } from 'react-vant'
-import { Tabs } from 'antd-mobile'
+import { PullToRefresh, Tabs } from 'antd-mobile'
 import { useActivityStore } from '../store/useActivityStore'
 import MonthNavigator from '../components/MonthNavigator'
 import TypeFilterBar from '../components/TypeFilterBar'
@@ -95,7 +94,7 @@ export default function HomePage() {
       <TypeFilterBar active={activeType} onChange={handleTypeChange} />
 
       {viewMode === 'list' ? (
-        <PullRefresh onRefresh={reload} successText="已是最新">
+        <PullToRefresh onRefresh={reload} completeText="已是最新">
           {monthActivities.length > 0 ? (
             <div className="card-list">
               {monthActivities.map((a) => (
@@ -105,7 +104,7 @@ export default function HomePage() {
           ) : (
             <EmptyState text="本月还没有记录，去添加第一条吧！" onAction={goNew} />
           )}
-        </PullRefresh>
+        </PullToRefresh>
       ) : (
         <div className="calendar-view">
           <CalendarGrid

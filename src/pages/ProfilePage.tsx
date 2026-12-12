@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { useMemo, useRef, useState, type ChangeEvent, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ActionSheet, Cell, CellGroup, Progress, Tag } from 'react-vant'
+import { ActionSheet, List, ProgressBar, Tag } from 'antd-mobile'
 import { useActivityStore } from '../store/useActivityStore'
 import { ACTIVITY_TYPES } from '../constants/activityTypes'
 import { formatDateForFile } from '../utils/date'
@@ -30,9 +30,9 @@ function exportJson(all: Activity[]) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-const IMPORT_ACTIONS: { name: string; subname: string; color?: string; mode: ImportMode }[] = [
-  { name: '合并导入', subname: '保留现有记录，相同记录取较新的版本', mode: 'merge' },
-  { name: '覆盖导入', subname: '清空现有全部记录，替换为备份内容', color: '#ee0a24', mode: 'replace' },
+const IMPORT_ACTIONS: { key: ImportMode; text: string; description: string; danger?: boolean }[] = [
+  { key: 'merge', text: '合并导入', description: '保留现有记录，相同记录取较新的版本' },
+  { key: 'replace', text: '覆盖导入', description: '清空现有全部记录，替换为备份内容', danger: true },
 ]
 
 /**
@@ -144,11 +144,9 @@ export default function ProfilePage() {
               {t.icon} {t.label}
             </span>
             <div className="type-dist__bar">
-              <Progress
-                percentage={(t.count / stats.maxCount) * 100}
-                color={t.color}
-                strokeWidth="8"
-                showPivot={false}
+              <ProgressBar
+                percent={(t.count / stats.maxCount) * 100}
+                style={{ '--fill-color': t.color, '--track-width': '8px' } as CSSProperties}
               />
             </div>
             <span className="type-dist__count">{t.count} 场</span>
@@ -158,36 +156,32 @@ export default function ProfilePage() {
 
       {/* 分类管理 */}
       <div className="section-title">──── 分类管理 ────</div>
-      <CellGroup inset border>
-        <Cell
-          title="📋 全部记录"
-          value={`${stats.total}`}
-          isLink
-          onClick={() => navigate('/activities')}
-        />
+      <List mode="card" className="profile-list">
+        <List.Item extra={stats.total} onClick={() => navigate('/activities')}>
+          📋 全部记录
+        </List.Item>
         {stats.typeCount.map((t) => (
-          <Cell
+          <List.Item
             key={t.value}
-            title={`${t.icon} ${t.label}`}
-            value={`${t.count}`}
-            isLink
+            extra={t.count}
             onClick={() => navigate(`/activities?type=${t.value}`)}
-          />
+          >
+            {t.icon} {t.label}
+          </List.Item>
         ))}
-      </CellGroup>
+      </List>
 
       {/* 设置 */}
       <div className="section-title">──── 设置 ────</div>
-      <CellGroup inset border>
-        <Cell title="📤 数据导出" value="JSON 格式" isLink onClick={() => exportJson(activities)} />
-        <Cell
-          title="📥 数据导入"
-          value="从备份恢复"
-          isLink
-          onClick={() => fileInputRef.current?.click()}
-        />
-        <Cell title="🔒 关于我们 / 隐私政策" isLink onClick={() => navigate('/privacy')} />
-      </CellGroup>
+      <List mode="card" className="profile-list">
+        <List.Item extra="JSON 格式" onClick={() => exportJson(activities)}>
+          📤 数据导出
+        </List.Item>
+        <List.Item extra="从备份恢复" onClick={() => fileInputRef.current?.click()}>
+          📥 数据导入
+        </List.Item>
+        <List.Item onClick={() => navigate('/privacy')}>🔒 关于我们 / 隐私政策</List.Item>
+      </List>
 
       <input
         ref={fileInputRef}
@@ -198,22 +192,24 @@ export default function ProfilePage() {
       />
       <ActionSheet
         visible={pendingImport !== null}
-        title="选择导入方式"
-        description={
-          pendingImport &&
-          `备份中共 ${pendingImport.activities.length} 条有效记录` +
-            (pendingImport.skipped > 0 ? `（${pendingImport.skipped} 条格式无效，将跳过）` : '')
+        extra={
+          pendingImport && (
+            <div className="import-sheet__extra">
+              <div className="import-sheet__title">选择导入方式</div>
+              备份中共 {pendingImport.activities.length} 条有效记录
+              {pendingImport.skipped > 0 && `（${pendingImport.skipped} 条格式无效，将跳过）`}
+            </div>
+          )
         }
         actions={IMPORT_ACTIONS}
         cancelText="取消"
-        onSelect={(_, index) => handleImportSelect(IMPORT_ACTIONS[index].mode)}
-        onCancel={() => setPendingImport(null)}
+        onAction={(action) => handleImportSelect(action.key as ImportMode)}
         onClose={() => setPendingImport(null)}
       />
 
       {/* 底部信息 */}
       <div className="profile-footer">
-        <Tag type="default" plain>迹忆 v1.0 · MVP</Tag>
+        <Tag color="default" fill="outline">迹忆 v1.0 · MVP</Tag>
       </div>
     </div>
   )

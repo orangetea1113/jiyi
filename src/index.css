@@ -155,12 +155,16 @@ h1, h2, h3 {
   text-align: center;
 }
 
-.empty-state .rv-empty {
-  padding: 0;
+.empty-state__icon {
+  font-size: 56px;
+  line-height: 1;
+  opacity: 0.8;
 }
 
-.empty-state .rv-btn {
-  margin-top: 16px;
+.empty-state__text {
+  margin: 16px 0 20px;
+  font-size: 14px;
+  color: var(--jiyi-text-secondary);
 }
 
 /* ---------- 首页：月份导航 ---------- */
@@ -221,6 +225,12 @@ h1, h2, h3 {
 /* ---------- 记录卡片列表 ---------- */
 .card-list {
   padding: 8px 0;
+}
+
+.record-card__rate {
+  --star-size: 14px;
+  --active-color: var(--jiyi-primary);
+  --inactive-color: #eee;
 }
 
 .record-card {
@@ -540,16 +550,18 @@ h1, h2, h3 {
   background: var(--jiyi-fill);
 }
 
-.detail-carousel .rv-swiper,
-.detail-carousel .rv-swiper__track,
-.detail-carousel .rv-swiper__item {
-  width: 100%;
+.detail-carousel .adm-swiper {
+  --height: 100%;
   height: 100%;
 }
 
-.detail-carousel .rv-image {
+.detail-carousel .adm-image {
   display: block;
-  height: 100% !important;
+}
+
+.detail-info__rate {
+  --star-size: 18px;
+  --active-color: #ffd21e;
 }
 
 .detail-carousel__placeholder {
@@ -843,6 +855,11 @@ h1, h2, h3 {
 }
 
 /* ---------- antd-mobile 全局覆盖 ---------- */
+/* 常规按钮字号与原设计一致（组件库默认 17px） */
+.adm-button:not(.adm-button-small):not(.adm-button-mini) {
+  font-size: 15px;
+}
+
 /* 提示文字中的 \n 按换行显示 */
 .adm-toast-main {
   white-space: pre-line;
@@ -944,6 +961,31 @@ h1, h2, h3 {
   text-align: right;
   font-size: 12px;
   color: var(--jiyi-text-secondary);
+}
+
+/* 我的页列表（分类管理 / 设置） */
+.profile-list {
+  --font-size: 15px;
+  --extra-max-width: 50%;
+  margin: 0 12px;
+}
+
+.profile-list .adm-list-item-content-extra {
+  font-size: 14px;
+}
+
+/* 导入方式选择面板顶部说明 */
+.import-sheet__extra {
+  text-align: center;
+  font-size: 13px;
+  color: var(--jiyi-text-secondary);
+}
+
+.import-sheet__title {
+  margin-bottom: 4px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--jiyi-text);
 }
 
 .profile-footer {

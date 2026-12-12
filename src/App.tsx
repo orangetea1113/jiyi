@@ -1,6 +1,6 @@
 import { lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { Button } from 'react-vant'
+import { Button } from 'antd-mobile'
 import { useActivityStore } from './store/useActivityStore'
 import AppLayout from './layouts/AppLayout'
 import PageErrorBoundary from './components/PageErrorBoundary'
@@ -39,7 +39,7 @@ export default function App() {
       <div className="error-fallback">
         <p>无法读取本地数据</p>
         <p className="error-fallback__sub">请确认浏览器未禁用网站数据存储（如部分隐私模式）</p>
-        <Button plain type="danger" size="small" round onClick={() => window.location.reload()}>
+        <Button color="danger" fill="outline" size="small" shape="rounded" onClick={() => window.location.reload()}>
           重新加载
         </Button>
       </div>

@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
-import { Button } from 'react-vant'
+import { Button } from 'antd-mobile'
 
 interface Props {
   children: ReactNode
@@ -45,7 +45,7 @@ export default class PageErrorBoundary extends Component<Props, State> {
     return (
       <div className="error-fallback">
         <p>页面加载出错</p>
-        <Button plain type="danger" size="small" round onClick={this.handleRetry}>
+        <Button color="danger" fill="outline" size="small" shape="rounded" onClick={this.handleRetry}>
           重试
         </Button>
       </div>

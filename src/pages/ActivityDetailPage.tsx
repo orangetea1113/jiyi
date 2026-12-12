@@ -1,6 +1,5 @@
-import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Button, Image, ImagePreview, Rate, Swiper, Tag } from 'react-vant'
+import { Button, Image, ImageViewer, Rate, Swiper, Tag } from 'antd-mobile'
 import { toast } from '../utils/toast'
 import { useActivity, useActivityStore } from '../store/useActivityStore'
 import { getTypeConfig } from '../constants/activityTypes'
@@ -23,9 +22,6 @@ export default function ActivityDetailPage() {
   const { id } = useParams()
   const activity = useActivity(id)
   const deleteActivity = useActivityStore((s) => s.deleteActivity)
-
-  // null = 关闭预览，数字 = 从第几张开始预览
-  const [previewIndex, setPreviewIndex] = useState<number | null>(null)
 
   if (!activity) return <NotFoundView title="记录详情" />
 
@@ -52,7 +48,7 @@ export default function ActivityDetailPage() {
       {/* 照片轮播 */}
       <div className="detail-carousel">
         {photos.length > 0 ? (
-          <Swiper loop={photos.length > 1} autoplay={false}>
+          <Swiper loop={photos.length > 1}>
             {photos.map((src, i) => (
               <Swiper.Item key={i}>
                 <Image
@@ -60,7 +56,7 @@ export default function ActivityDetailPage() {
                   width="100%"
                   height="100%"
                   fit="cover"
-                  onClick={() => setPreviewIndex(i)}
+                  onClick={() => ImageViewer.Multi.show({ images: photos, defaultIndex: i })}
                 />
               </Swiper.Item>
             ))}
@@ -73,17 +69,9 @@ export default function ActivityDetailPage() {
         )}
       </div>
 
-      <ImagePreview
-        visible={previewIndex !== null}
-        images={photos}
-        startPosition={previewIndex ?? 0}
-        onClose={() => setPreviewIndex(null)}
-        swipeDuration={300}
-      />
-
       {/* 信息区 */}
       <div className="detail-info">
-        <Tag plain color={typeCfg.color} round>
+        <Tag fill="outline" color={typeCfg.color} round>
           {typeCfg.icon} {typeCfg.label}
         </Tag>
         <h1 className="detail-info__title">{activity.title}</h1>
@@ -97,7 +85,7 @@ export default function ActivityDetailPage() {
         </div>
         {activity.rating > 0 && (
           <div className="detail-info__rating">
-            <Rate value={activity.rating} readOnly size="18" color="#ffd21e" voidColor="#c8c9cc" />
+            <Rate className="detail-info__rate" value={activity.rating} readOnly />
             <span className="detail-info__rating-text">{activity.rating.toFixed(1)}</span>
           </div>
         )}
@@ -111,7 +99,7 @@ export default function ActivityDetailPage() {
       )}
 
       <div className="detail-actions">
-        <Button plain type="danger" block round onClick={handleDelete}>
+        <Button color="danger" fill="outline" block shape="rounded" onClick={handleDelete}>
           删除记录
         </Button>
       </div>

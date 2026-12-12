@@ -1,4 +1,4 @@
-import { Button, Empty } from 'react-vant'
+import { Button } from 'antd-mobile'
 import { useNavigate } from 'react-router-dom'
 import { useBack } from '../hooks/useBack'
 import PageNavBar from './PageNavBar'
@@ -12,8 +12,9 @@ export default function NotFoundView({ title }: { title: string }) {
     <div className="page">
       <PageNavBar title={title} onBack={back} />
       <div className="empty-state">
-        <Empty description="记录不存在或已被删除" />
-        <Button type="danger" round size="small" onClick={() => navigate('/', { replace: true })}>
+        <div className="empty-state__icon">🔍</div>
+        <p className="empty-state__text">记录不存在或已被删除</p>
+        <Button color="danger" shape="rounded" size="small" onClick={() => navigate('/', { replace: true })}>
           返回首页
         </Button>
       </div>

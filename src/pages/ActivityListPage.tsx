@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Tag } from 'react-vant'
+import { Tag } from 'antd-mobile'
 import { useActivityStore } from '../store/useActivityStore'
 import { getTypeConfig, isActivityType } from '../constants/activityTypes'
 import { useBack } from '../hooks/useBack'
@@ -52,12 +52,12 @@ export default function ActivityListPage() {
       <div className="list-summary">
         共 {filtered.length} 条记录
         {typeCfg && (
-          <Tag plain color={typeCfg.color} round style={{ marginLeft: 8 }}>
+          <Tag fill="outline" color={typeCfg.color} round style={{ marginLeft: 8 }}>
             {typeCfg.icon} {typeCfg.label}
           </Tag>
         )}
         {location && (
-          <Tag plain type="primary" round style={{ marginLeft: 8 }}>
+          <Tag fill="outline" color="primary" round style={{ marginLeft: 8 }}>
             📍 {location}
           </Tag>
         )}
