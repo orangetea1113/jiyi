@@ -35,8 +35,8 @@ export default function ActivityDetailPage() {
     if (!(await confirmDelete())) return
     // 先离开页面再删除，避免删除后瞬间渲染出「记录不存在」
     navigate('/', { replace: true })
-    deleteActivity(activity.id)
-    Toast.success({ message: '已删除', duration: 1200 })
+    // 写入失败时 store 已回滚并提示，记录仍在
+    if (deleteActivity(activity.id)) Toast.success({ message: '已删除', duration: 1200 })
   }
 
   return (

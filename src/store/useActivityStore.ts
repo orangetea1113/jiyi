@@ -9,12 +9,12 @@ const STORE_VERSION = 2
 
 interface ActivityStore {
   activities: Activity[]
-  /** 新增记录，返回新 id */
-  addActivity: (data: ActivityFormData) => string
-  /** 更新记录 */
-  updateActivity: (id: string, data: Partial<ActivityFormData>) => void
-  /** 删除记录 */
-  deleteActivity: (id: string) => void
+  /** 新增记录，返回新 id；持久化失败时回滚并返回 null */
+  addActivity: (data: ActivityFormData) => string | null
+  /** 更新记录；持久化失败时回滚并返回 false */
+  updateActivity: (id: string, data: Partial<ActivityFormData>) => boolean
+  /** 删除记录；持久化失败时回滚并返回 false */
+  deleteActivity: (id: string) => boolean
 }
 
 function createId(): string {
@@ -23,6 +23,9 @@ function createId(): string {
   }
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
 }
+
+/** 最近一次持久化写入是否失败（persist 中间件在 set() 内同步写入，set 之后即可读取） */
+let lastWriteFailed = false
 
 /**
  * localStorage 包装：写入失败（配额已满 / 隐私模式）时提示用户，
@@ -33,7 +36,9 @@ const safeLocalStorage: StateStorage = {
   setItem: (name, value) => {
     try {
       localStorage.setItem(name, value)
+      lastWriteFailed = false
     } catch (err) {
+      lastWriteFailed = true
       console.error('[store] 持久化失败', err)
       Toast.fail({ message: '存储空间不足，本次修改未能保存。\n请删除部分照片或导出数据后重试', duration: 3000 })
     }
@@ -61,29 +66,38 @@ function migrate(persisted: unknown, version: number): Pick<ActivityStore, 'acti
 
 export const useActivityStore = create<ActivityStore>()(
   persist(
-    (set) => ({
-      activities: MOCK_ACTIVITIES,
+    (set, get) => {
+      /**
+       * 修改记录并确认已写入存储；写入失败则回滚内存状态，
+       * 避免界面显示「已保存」而刷新后数据消失。
+       */
+      const commit = (update: (prev: Activity[]) => Activity[]): boolean => {
+        const prev = get().activities
+        lastWriteFailed = false
+        set({ activities: update(prev) })
+        if (!lastWriteFailed) return true
+        set({ activities: prev })
+        return false
+      }
 
-      addActivity: (data) => {
-        const now = Date.now()
-        const id = createId()
-        const activity: Activity = { ...data, id, createdAt: now, updatedAt: now }
-        set((state) => ({ activities: [activity, ...state.activities] }))
-        return id
-      },
+      return {
+        activities: MOCK_ACTIVITIES,
 
-      updateActivity: (id, data) => {
-        set((state) => ({
-          activities: state.activities.map((a) =>
-            a.id === id ? { ...a, ...data, updatedAt: Date.now() } : a,
+        addActivity: (data) => {
+          const now = Date.now()
+          const id = createId()
+          const activity: Activity = { ...data, id, createdAt: now, updatedAt: now }
+          return commit((list) => [activity, ...list]) ? id : null
+        },
+
+        updateActivity: (id, data) =>
+          commit((list) =>
+            list.map((a) => (a.id === id ? { ...a, ...data, updatedAt: Date.now() } : a)),
           ),
-        }))
-      },
 
-      deleteActivity: (id) => {
-        set((state) => ({ activities: state.activities.filter((a) => a.id !== id) }))
-      },
-    }),
+        deleteActivity: (id) => commit((list) => list.filter((a) => a.id !== id)),
+      }
+    },
     {
       name: STORAGE_KEY,
       version: STORE_VERSION,

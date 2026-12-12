@@ -4,13 +4,15 @@ import { Tag } from 'react-vant'
 import { useActivityStore } from '../store/useActivityStore'
 import { getTypeConfig, isActivityType } from '../constants/activityTypes'
 import { useBack } from '../hooks/useBack'
+import { coordKey } from '../utils/location'
 import ActivityCard from '../components/ActivityCard'
 import EmptyState from '../components/EmptyState'
 import PageNavBar from '../components/PageNavBar'
 
 /**
  * 分类记录列表页（从「我的」或足迹地图进入）
- * URL 参数：type=活动类型（缺省/非法值视为全部）、location=地点名称
+ * URL 参数：type=活动类型（缺省/非法值视为全部）、location=地点名称、
+ * coord=归一化坐标（可选，从足迹地图进入时携带，与地图聚合规则一致，区分同名不同城的地点）
  */
 export default function ActivityListPage() {
   const navigate = useNavigate()
@@ -19,6 +21,7 @@ export default function ActivityListPage() {
   const rawType = searchParams.get('type')
   const type = isActivityType(rawType) ? rawType : null
   const location = searchParams.get('location')
+  const coord = searchParams.get('coord')
   const typeCfg = type ? getTypeConfig(type) : null
 
   const activities = useActivityStore((s) => s.activities)
@@ -26,9 +29,14 @@ export default function ActivityListPage() {
   const filtered = useMemo(
     () =>
       activities
-        .filter((a) => (!type || a.type === type) && (!location || a.locationName === location))
+        .filter(
+          (a) =>
+            (!type || a.type === type) &&
+            (!location || a.locationName === location) &&
+            (!coord || coordKey(a) === coord),
+        )
         .sort((a, b) => b.startTime - a.startTime),
-    [activities, type, location],
+    [activities, type, location, coord],
   )
 
   const title = location

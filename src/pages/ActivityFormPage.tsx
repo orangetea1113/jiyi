@@ -218,15 +218,16 @@ function ActivityForm({ existing, type }: { existing?: Activity; type: ActivityT
 
     const data = { ...current, title: current.title || DEFAULT_TITLE }
 
-    if (existing) {
-      updateActivity(existing.id, data)
-      Toast.success({ message: '✨ 已更新', duration: 1200 })
-      back()
-    } else {
-      addActivity(data)
-      Toast.success({ message: '✨ 已记录', duration: 1200 })
-      navigate('/', { replace: true })
+    const saved = existing ? updateActivity(existing.id, data) : addActivity(data) !== null
+    if (!saved) {
+      // 写入失败：store 已回滚并弹出「存储空间不足」，留在当前页让用户调整（如删减照片）
+      savingRef.current = false
+      return
     }
+
+    Toast.success({ message: existing ? '✨ 已更新' : '✨ 已记录', duration: 1200 })
+    if (existing) back()
+    else navigate('/', { replace: true })
   }
 
   // 点击空白区域（非输入控件）时收起软键盘

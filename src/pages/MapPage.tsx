@@ -14,6 +14,7 @@ import { CanvasRenderer } from 'echarts/renderers'
 import { useActivityStore } from '../store/useActivityStore'
 import { getTypeConfig, PRIMARY_COLOR } from '../constants/activityTypes'
 import { formatDate } from '../utils/date'
+import { coordKey } from '../utils/location'
 import type { Activity } from '../types'
 import PageNavBar from '../components/PageNavBar'
 
@@ -41,6 +42,8 @@ type GeoState = 'loading' | 'ready' | 'error'
 interface LocationGroup {
   key: string
   locationName: string
+  /** 归一化坐标键，跳转地点列表时用于精确过滤 */
+  coord: string
   address: string
   latitude: number
   longitude: number
@@ -71,10 +74,6 @@ function loadChinaMap(): Promise<void> {
     })
   return chinaMapPromise
 }
-
-/** 同名且坐标相近（约百米内）的记录视为同一地点；同名不同城的连锁店不会被合并 */
-const locationKey = (a: Activity) =>
-  `${a.locationName}@${a.latitude!.toFixed(3)},${a.longitude!.toFixed(3)}`
 
 function buildOption(mode: MapMode, groups: LocationGroup[], provinces: { name: string; value: number }[]): ChartOption {
   if (mode === 'glow') {
@@ -172,8 +171,10 @@ export default function MapPage() {
   const locationGroups = useMemo(() => {
     const map = new Map<string, LocationGroup>()
     for (const a of activities) {
-      if (!a.locationName || a.latitude == null || a.longitude == null) continue
-      const key = locationKey(a)
+      const coord = coordKey(a)
+      if (!a.locationName || coord === null || a.latitude == null || a.longitude == null) continue
+      // 同名且坐标相近（约百米内）的记录视为同一地点；同名不同城的连锁店不会被合并
+      const key = `${a.locationName}@${coord}`
       const group = map.get(key)
       if (group) {
         group.activities.push(a)
@@ -181,6 +182,7 @@ export default function MapPage() {
         map.set(key, {
           key,
           locationName: a.locationName,
+          coord,
           address: a.address,
           latitude: a.latitude,
           longitude: a.longitude,
@@ -326,7 +328,12 @@ export default function MapPage() {
           <div
             className="map-floating-card"
             onClick={() =>
-              navigate(`/activities?location=${encodeURIComponent(selected.locationName)}`)
+              navigate(
+                `/activities?${new URLSearchParams({
+                  location: selected.locationName,
+                  coord: selected.coord,
+                }).toString()}`,
+              )
             }
           >
             <button
