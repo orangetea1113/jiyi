@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Field } from 'react-vant'
+import { Input, List } from 'antd-mobile'
 import { searchPoi, AMAP_CONFIGURED, type AmapPoi } from '../services/amap'
 
 interface Props {
@@ -82,16 +82,17 @@ export default function LocationSearchField({ value, onChange, onPoiSelect }: Pr
 
   return (
     <div className="location-search">
-      <Field
-        title="地点场馆"
-        placeholder={AMAP_CONFIGURED ? '输入名称搜索，如静安寺' : '如上海博物馆'}
-        value={value}
-        onChange={handleInput}
-        onFocus={() => setOpen(true)}
-        // 延迟关闭，保证点击建议项的 click 先触发
-        onBlur={() => window.setTimeout(() => setOpen(false), 150)}
-        rightIcon={AMAP_CONFIGURED ? '🔍' : undefined}
-      />
+      <List.Item prefix="地点场馆" extra={AMAP_CONFIGURED ? '🔍' : undefined}>
+        <Input
+          placeholder={AMAP_CONFIGURED ? '输入名称搜索，如静安寺' : '如上海博物馆'}
+          value={value}
+          onChange={handleInput}
+          onFocus={() => setOpen(true)}
+          // 延迟关闭，保证点击建议项的 click 先触发
+          onBlur={() => window.setTimeout(() => setOpen(false), 150)}
+          clearable
+        />
+      </List.Item>
       {showDropdown && (
         // 按下时阻止默认行为，避免输入框先失焦导致下拉提前消失
         <div className="location-search__dropdown" onMouseDown={(e) => e.preventDefault()}>
