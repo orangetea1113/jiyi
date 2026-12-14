@@ -1,0 +1,191 @@
+import { describe, expect, it, vi } from 'vitest'
+import { MOCK_ACTIVITIES } from '../data/mockData'
+import { makeActivity } from '../test/factories'
+import type { ActivityFormData } from '../types'
+
+// 轻提示依赖 antd-mobile（需要 DOM），这里换成可断言的假实现
+vi.mock('../utils/toast', () => ({
+  toast: { info: vi.fn(), success: vi.fn(), fail: vi.fn(), clear: vi.fn() },
+}))
+
+/**
+ * 加载一份全新的 store 模块，模拟「打开一个新标签页 / 重新启动应用」。
+ * 同一个测试内多次调用共享同一个 IndexedDB（setup.ts 在每个测试前重建）。
+ */
+async function launch() {
+  vi.resetModules()
+  const { useActivityStore } = await import('./useActivityStore')
+  const db = await import('./db')
+  const { toast } = await import('../utils/toast')
+  await useActivityStore.getState().init()
+  return { store: useActivityStore, state: () => useActivityStore.getState(), db, toast }
+}
+
+const formData = (overrides: Partial<ActivityFormData> = {}): ActivityFormData => {
+  const { id: _id, createdAt: _c, updatedAt: _u, ...data } = makeActivity()
+  return { ...data, ...overrides }
+}
+
+const ids = (list: { id: string }[]) => list.map((a) => a.id).sort()
+
+describe('首次启动', () => {
+  it('没有旧数据时写入示例数据并标记已初始化', async () => {
+    const { state, db } = await launch()
+    expect(state().status).toBe('ready')
+    expect(ids(state().activities)).toEqual(ids(MOCK_ACTIVITIES))
+    expect(await db.isInitialized()).toBe(true)
+    expect(ids(await db.loadActivities())).toEqual(ids(MOCK_ACTIVITIES))
+  })
+
+  it('迁移旧版 localStorage 数据，写入成功后清除旧数据', async () => {
+    const legacy = [makeActivity({ id: 'old-1' })]
+    localStorage.setItem('ji-yi-store', JSON.stringify({ state: { activities: legacy }, version: 2 }))
+
+    const { state } = await launch()
+    expect(state().activities).toEqual(legacy)
+    expect(localStorage.getItem('ji-yi-store')).toBeNull()
+  })
+
+  it('用户删光记录后再次启动，不会重新写入示例数据', async () => {
+    const first = await launch()
+    await first.state().importActivities([], 'replace')
+
+    const second = await launch()
+    expect(second.state().activities).toEqual([])
+  })
+
+  it('并发调用 init 只加载一次', async () => {
+    const { state } = await launch()
+    const spy = vi.spyOn(IDBObjectStore.prototype, 'getAll')
+    await Promise.all([state().init(), state().init()])
+    expect(spy).not.toHaveBeenCalled()
+  })
+
+  it('无法打开 IndexedDB 时进入 error 状态', async () => {
+    vi.stubGlobal('indexedDB', {
+      open: () => {
+        throw new DOMException('denied', 'SecurityError')
+      },
+    })
+    const { state } = await launch()
+    expect(state().status).toBe('error')
+  })
+})
+
+describe('增删改', () => {
+  it('新增、更新、删除都写入存储，重新启动后仍在', async () => {
+    const { state } = await launch()
+
+    const id = (await state().addActivity(formData({ title: '新记录' })))!
+    expect(id).toBeTruthy()
+    expect(state().activities[0]).toMatchObject({ id, title: '新记录' })
+
+    expect(await state().updateActivity(id, { title: '改过的', rating: 2 })).toBe(true)
+    let reopened = await launch()
+    expect(reopened.state().activities.find((a) => a.id === id)).toMatchObject({ title: '改过的', rating: 2 })
+
+    expect(await reopened.state().deleteActivity(id)).toBe(true)
+    reopened = await launch()
+    expect(reopened.state().activities.some((a) => a.id === id)).toBe(false)
+  })
+
+  it('更新时刷新 updatedAt，保留 createdAt', async () => {
+    const { state } = await launch()
+    const id = (await state().addActivity(formData()))!
+    const before = state().activities.find((a) => a.id === id)!
+
+    vi.spyOn(Date, 'now').mockReturnValue(before.updatedAt + 5000)
+    await state().updateActivity(id, { note: 'x' })
+    const after = state().activities.find((a) => a.id === id)!
+    expect(after.updatedAt).toBe(before.updatedAt + 5000)
+    expect(after.createdAt).toBe(before.createdAt)
+  })
+
+  it('更新不存在的记录返回 false', async () => {
+    const { state } = await launch()
+    expect(await state().updateActivity('nope', { title: 'x' })).toBe(false)
+  })
+})
+
+describe('写入失败', () => {
+  it('存储已满：返回失败、界面与存储都不变，并提示空间不足', async () => {
+    const { state, db, toast } = await launch()
+    const before = state().activities
+
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+
+    expect(await state().addActivity(formData())).toBeNull()
+    expect(await state().updateActivity(before[0].id, { title: 'x' })).toBe(false)
+    expect(await state().importActivities([makeActivity()], 'merge')).toBeNull()
+
+    expect(state().activities).toBe(before)
+    vi.restoreAllMocks()
+    expect(ids(await db.loadActivities())).toEqual(ids(before))
+    expect(toast.fail).toHaveBeenCalledWith(expect.stringContaining('存储空间不足'), 3000)
+  })
+
+  it('其它错误提示「保存失败」', async () => {
+    const { state, toast } = await launch()
+    vi.spyOn(IDBObjectStore.prototype, 'delete').mockImplementation(() => {
+      throw new Error('boom')
+    })
+    expect(await state().deleteActivity(state().activities[0].id)).toBe(false)
+    expect(toast.fail).toHaveBeenCalledWith('保存失败，请重试', 3000)
+  })
+})
+
+describe('示例数据与导入', () => {
+  it('清除示例数据只删除示例记录', async () => {
+    const { state } = await launch()
+    const id = (await state().addActivity(formData()))!
+
+    expect(await state().clearDemoData()).toBe(true)
+    expect(ids(state().activities)).toEqual([id])
+
+    const reopened = await launch()
+    expect(ids(reopened.state().activities)).toEqual([id])
+  })
+
+  it('合并导入：新增 + 按 updatedAt 更新，只写入变动的记录', async () => {
+    const { state } = await launch()
+    await state().importActivities([], 'replace')
+    const existing = makeActivity({ updatedAt: 100 })
+    await state().importActivities([existing], 'merge')
+
+    const putSpy = vi.spyOn(IDBObjectStore.prototype, 'put')
+    const added = makeActivity()
+    const result = await state().importActivities(
+      [{ ...existing, title: '备份中的新版本', updatedAt: 200 }, added],
+      'merge',
+    )
+
+    expect(result).toEqual({ added: 1, updated: 1 })
+    expect(putSpy).toHaveBeenCalledTimes(2)
+    const reopened = await launch()
+    expect(reopened.state().activities.find((a) => a.id === existing.id)?.title).toBe('备份中的新版本')
+    expect(ids(reopened.state().activities)).toEqual(ids([existing, added]))
+  })
+
+  it('覆盖导入：替换全部记录', async () => {
+    const { state } = await launch()
+    const incoming = [makeActivity(), makeActivity()]
+    expect(await state().importActivities(incoming, 'replace')).toEqual({ added: 2, updated: 0 })
+
+    const reopened = await launch()
+    expect(ids(reopened.state().activities)).toEqual(ids(incoming))
+  })
+})
+
+describe('跨标签页同步', () => {
+  it('一个标签页写入后，另一个标签页自动重新读取', async () => {
+    const tabA = await launch()
+    const tabB = await launch()
+
+    const id = (await tabA.state().addActivity(formData({ title: 'A 写的' })))!
+    await vi.waitFor(() => {
+      expect(tabB.state().activities.some((a) => a.id === id)).toBe(true)
+    })
+  })
+})

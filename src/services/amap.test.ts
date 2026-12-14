@@ -1,0 +1,74 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+/** AMAP_KEY 在模块加载时读取，每个用例按需设置环境变量后重新导入 */
+async function loadAmap(key = 'test-key') {
+  vi.stubEnv('VITE_AMAP_KEY', key)
+  vi.resetModules()
+  return import('./amap')
+}
+
+const mockFetch = (body: unknown, init: { ok?: boolean; status?: number } = {}) => {
+  const fn = vi.fn(async (_url: string) => ({
+    ok: init.ok ?? true,
+    status: init.status ?? 200,
+    json: async () => body,
+  }))
+  vi.stubGlobal('fetch', fn)
+  return fn
+}
+
+describe('searchPoi', () => {
+  beforeEach(() => vi.unstubAllGlobals())
+
+  it('returns [] without calling the API when no key is configured', async () => {
+    const fetch = mockFetch({})
+    const amap = await loadAmap('   ')
+    expect(amap.AMAP_CONFIGURED).toBe(false)
+    expect(await amap.searchPoi('静安寺')).toEqual([])
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('sends key, keywords and optional city', async () => {
+    const fetch = mockFetch({ status: '1', info: 'OK', pois: [] })
+    const { searchPoi } = await loadAmap()
+    await searchPoi('静安寺', { city: '上海' })
+
+    const url = new URL(fetch.mock.calls[0][0])
+    expect(url.origin + url.pathname).toBe('https://restapi.amap.com/v3/place/text')
+    expect(url.searchParams.get('key')).toBe('test-key')
+    expect(url.searchParams.get('keywords')).toBe('静安寺')
+    expect(url.searchParams.get('city')).toBe('上海')
+  })
+
+  it('parses POIs, turning AMap empty arrays into empty strings', async () => {
+    mockFetch({
+      status: '1',
+      info: 'OK',
+      pois: [
+        { name: '静安寺', address: '南京西路1686号', pname: '上海市', cityname: '上海市', adname: '静安区', location: '121.445,31.2235' },
+        { name: '无地址地点', address: [], pname: [], cityname: [], adname: [], location: '116.4,39.9' },
+      ],
+    })
+    const { searchPoi } = await loadAmap()
+    expect(await searchPoi('x')).toEqual([
+      { name: '静安寺', address: '南京西路1686号', province: '上海市', city: '上海市', district: '静安区', latitude: 31.2235, longitude: 121.445 },
+      { name: '无地址地点', address: '', province: '', city: '', district: '', latitude: 39.9, longitude: 116.4 },
+    ])
+  })
+
+  it('drops POIs without a valid location', async () => {
+    mockFetch({ status: '1', info: 'OK', pois: [{ name: 'a' }, { name: 'b', location: 'abc' }, { name: 'c', location: '1,2' }] })
+    const { searchPoi } = await loadAmap()
+    expect((await searchPoi('x')).map((p) => p.name)).toEqual(['c'])
+  })
+
+  it('throws readable errors for HTTP failures and API errors', async () => {
+    mockFetch({}, { ok: false, status: 502 })
+    let amap = await loadAmap()
+    await expect(amap.searchPoi('x')).rejects.toThrow('HTTP 502')
+
+    mockFetch({ status: '0', info: 'INVALID_USER_KEY' })
+    amap = await loadAmap()
+    await expect(amap.searchPoi('x')).rejects.toThrow('INVALID_USER_KEY')
+  })
+})

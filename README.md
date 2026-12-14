@@ -12,6 +12,7 @@ npm run dev      # 本地开发
 npm run build    # 类型检查 + 生产构建，输出到 dist/
 npm run preview  # 预览生产构建
 npm run lint     # oxlint
+npm test         # Vitest 单元 / 集成测试（npm run test:watch 进入监听模式）
 ```
 
 ### 高德地点搜索（可选）
@@ -41,6 +42,7 @@ src/
 ├── utils/                  日期、图片压缩、轻提示与确认弹窗、备份导入导出、地点坐标
 ├── constants/              活动类型配置
 ├── data/mockData.ts        演示数据（首次打开时写入）
+├── test/                   测试初始化（fake-indexeddb、内存 localStorage）与测试数据工厂
 └── types/                  类型定义
 public/geo/china.json       中国省级行政区 GeoJSON（足迹地图用）
 ```
@@ -56,6 +58,9 @@ public/geo/china.json       中国省级行政区 GeoJSON（足迹地图用）
 - 升级数据结构时提高 `store/db.ts` 中的 `DB_VERSION`，在 `upgrade` 中按旧版本逐级迁移，**不要直接用 Mock 覆盖用户数据**。
 
 ## 开发注意
+
+- 测试与被测文件放在一起（`*.test.ts`），覆盖日期工具、备份解析与合并、坐标归一化、高德结果解析、
+  旧数据迁移，以及 store 的完整读写流程（基于 fake-indexeddb）。改动 store / 存储结构时请同步补测试。
 
 - 页面顶部导航统一使用 `components/PageNavBar`；轻提示用 `utils/toast`，二次确认用 `utils/dialog`，
   业务代码尽量不直接调用组件库的命令式 API，换库或调整样式时只改这几处。
