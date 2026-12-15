@@ -1,6 +1,6 @@
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Rate } from 'antd-mobile'
+import { Button, Rate } from 'antd-mobile'
 import { useActivityStore } from '../store/useActivityStore'
 import { useBack } from '../hooks/useBack'
 import { formatDate } from '../utils/date'
@@ -8,6 +8,9 @@ import { availableYears, buildYearReview, defaultReviewYear } from '../utils/yea
 import PageNavBar from '../components/PageNavBar'
 import EmptyState from '../components/EmptyState'
 import MonthlyChart from '../components/MonthlyChart'
+import SharePosterPopup, { type Poster } from '../components/SharePosterPopup'
+import { blobToDataURL, posterContent, renderPoster } from '../utils/reviewPoster'
+import { toast } from '../utils/toast'
 
 /**
  * 年度回顾（从「我的」进入，懒加载）
@@ -26,6 +29,28 @@ export default function ReviewPage() {
   const year = years.includes(rawYear) ? rawYear : defaultReviewYear(activities)
   const review = useMemo(() => buildYearReview(activities, year), [activities, year])
 
+  const [poster, setPoster] = useState<Poster | null>(null)
+  const [generating, setGenerating] = useState(false)
+
+  const generatePoster = async () => {
+    if (generating || review.total === 0) return
+    setGenerating(true)
+    try {
+      const content = posterContent(review)
+      const blob = await renderPoster(content).catch((err: unknown) => {
+        // 个别浏览器（老版 Safari）画过 SVG 图片后画布被标记为不可导出：去掉照片再生成一次
+        if (err instanceof DOMException && err.name === 'SecurityError') return renderPoster({ ...content, photos: [] })
+        throw err
+      })
+      const file = new File([blob], `jiyi-${year}-review.jpg`, { type: blob.type })
+      setPoster({ src: await blobToDataURL(blob), file })
+    } catch (err) {
+      toast.fail(err instanceof Error ? err.message : '分享图生成失败')
+    } finally {
+      setGenerating(false)
+    }
+  }
+
   const selectYear = (y: number) => {
     setParams({ year: String(y) }, { replace: true })
     window.scrollTo({ top: 0 })
@@ -38,7 +63,12 @@ export default function ReviewPage() {
 
   return (
     <div className="page page-review">
-      <PageNavBar title="年度回顾" onBack={back} />
+      <PageNavBar
+        title="年度回顾"
+        onBack={back}
+        rightText={review.total > 0 ? '分享' : undefined}
+        onClickRight={generatePoster}
+      />
 
       {years.length > 1 && (
         <div className="review-years" role="tablist" aria-label="选择年份">
@@ -179,8 +209,14 @@ export default function ReviewPage() {
               </div>
             </ReviewCard>
           )}
+
+          <Button block shape="rounded" color="primary" loading={generating} loadingText="正在生成" onClick={generatePoster}>
+            生成分享图
+          </Button>
         </div>
       )}
+
+      <SharePosterPopup poster={poster} onClose={() => setPoster(null)} />
     </div>
   )
 }

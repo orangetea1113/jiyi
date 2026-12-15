@@ -85,6 +85,9 @@ pwa-assets.config.ts        PWA 图标生成配置
   不要直接用归一化后字符串的下标切原文（「…」「㎡」等字符归一化后长度会变）。
 - 年度回顾（`/review?year=`，懒加载）的统计在 `utils/yearReview.ts`，页面只负责展示。从回顾跳到记录列表时带上
   `year` 参数（`/activities?type=&year=`），保证列表条数与回顾中的数字一致。
+- 年度回顾分享图由 `utils/reviewPoster.ts` 用 Canvas 2D 按固定版式重新绘制（1080px 宽 JPEG），不截取页面 DOM；
+  `posterContent` 决定画什么（有单测），`renderPoster` 负责绘制。支持文件分享的浏览器调起系统分享面板，
+  否则下载或长按预览图保存（微信内置浏览器不能下载，预览图用 dataURL 以便长按保存）。
 - 地图数据修改后运行 `npm run geo` 重新生成 `public/geo/china.topo.json`。**不要加 `-simplify`**：
   按比例简化会删掉南海诸岛、沿海岛屿和九段线线段，`chinaMap.test.ts` 会校验多边形数量与源数据一致。
 
