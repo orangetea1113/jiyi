@@ -1,5 +1,6 @@
 import { useBack } from '../hooks/useBack'
 import PageNavBar from '../components/PageNavBar'
+import { FEEDBACK_URL } from '../constants/app'
 
 /**
  * 隐私政策页（04 文档页面 5 设置入口跳转目标）
@@ -30,7 +31,13 @@ export default function PrivacyPage() {
         <p>本应用不收集您的姓名、手机号、设备标识等个人信息，不包含用户登录/注册系统，不做任何用户行为追踪或分析。</p>
 
         <h3>6. 联系我们</h3>
-        <p>如有隐私相关问题，请通过应用内反馈渠道联系开发者。</p>
+        <p>
+          如有隐私相关问题或其他意见，请在{' '}
+          <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
+            GitHub Issues
+          </a>{' '}
+          提交反馈（也可从「我的 → 意见反馈」进入）。Issue 内容公开可见，请不要在其中填写手机号、住址等个人信息。
+        </p>
 
         <p className="privacy-content__note">本政策可能随版本更新而调整，以最新版本为准。</p>
       </div>

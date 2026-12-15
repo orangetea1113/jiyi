@@ -1706,3 +1706,8 @@ button.review-facts__row {
   display: flex;
   gap: 12px;
 }
+
+.privacy-content a {
+  color: var(--jiyi-primary);
+  word-break: break-all;
+}

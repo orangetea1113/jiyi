@@ -8,6 +8,7 @@ import { parseBackup, type ImportMode, type ParsedBackup } from '../utils/backup
 import { confirmDanger } from '../utils/dialog'
 import { toast } from '../utils/toast'
 import { isDemoActivity } from '../data/mockData'
+import { FEEDBACK_URL } from '../constants/app'
 import type { Activity } from '../types'
 
 /** 导出为 JSON 文件下载（不含示例记录） */
@@ -43,7 +44,7 @@ const IMPORT_ACTIONS: { key: ImportMode; text: string; description: string; dang
  * - 年度回顾入口
  * - 类型分布进度条（各类型占比可视化）
  * - 分类管理列表：点击跳转到筛选列表页
- * - 设置入口：数据导出 / 导入、隐私政策
+ * - 设置入口：数据导出 / 导入、意见反馈（GitHub Issues）、隐私政策
  */
 export default function ProfilePage() {
   const navigate = useNavigate()
@@ -186,6 +187,9 @@ export default function ProfilePage() {
         </List.Item>
         <List.Item extra="从备份恢复" onClick={() => fileInputRef.current?.click()}>
           📥 数据导入
+        </List.Item>
+        <List.Item extra="GitHub" onClick={() => window.open(FEEDBACK_URL, '_blank', 'noopener,noreferrer')}>
+          💬 意见反馈
         </List.Item>
         <List.Item onClick={() => navigate('/privacy')}>🔒 关于我们 / 隐私政策</List.Item>
       </List>
