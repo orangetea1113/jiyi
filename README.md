@@ -1,5 +1,7 @@
 # 迹忆 · 个人活动足迹记录
 
+[![CI](https://github.com/orangetea1113/jiyi/actions/workflows/ci.yml/badge.svg)](https://github.com/orangetea1113/jiyi/actions/workflows/ci.yml)
+
 记录看过的展览、演出、密室、剧本杀、景点等线下活动，按时间线 / 日历回顾，并在中国地图上点亮足迹。
 
 技术栈：React 19 + TypeScript + Vite 7 + antd-mobile（移动端组件库）+ Zustand（状态管理）+ IndexedDB / idb（本地持久化）+ ECharts（足迹地图）。
@@ -58,6 +60,9 @@ public/geo/china.json       中国省级行政区 GeoJSON（足迹地图用）
 - 升级数据结构时提高 `store/db.ts` 中的 `DB_VERSION`，在 `upgrade` 中按旧版本逐级迁移，**不要直接用 Mock 覆盖用户数据**。
 
 ## 开发注意
+
+- 推送到 main 或提交 PR 时，GitHub Actions（`.github/workflows/ci.yml`）会依次运行 lint、测试、类型检查与构建；
+  提交前可在本地跑同样的命令：`npm run lint && npm test && npm run build`。
 
 - 测试与被测文件放在一起（`*.test.ts`），覆盖日期工具、备份解析与合并、坐标归一化、高德结果解析、
   旧数据迁移，以及 store 的完整读写流程（基于 fake-indexeddb）。改动 store / 存储结构时请同步补测试。
