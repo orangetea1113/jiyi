@@ -20,6 +20,7 @@
     "d3-selection": "^3.0.1",
     "d3-zoom": "^3.0.1",
     "idb": "^8.0.4",
+    "pinyin-match": "^1.2.10",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.2",

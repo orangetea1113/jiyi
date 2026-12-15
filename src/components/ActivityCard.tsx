@@ -7,7 +7,7 @@ import { getTypeConfig } from '../constants/activityTypes'
 import { formatDate } from '../utils/date'
 import { confirmDelete } from '../utils/dialog'
 import { useActivityStore } from '../store/useActivityStore'
-import type { SearchSnippet } from '../utils/search'
+import type { PinyinMatcher, SearchSnippet } from '../utils/search'
 import Highlight from './Highlight'
 
 interface ActivityCardProps {
@@ -17,6 +17,8 @@ interface ActivityCardProps {
   keywords?: readonly string[]
   /** 搜索结果：标题之外的命中位置（地点 / 备注片段） */
   snippet?: SearchSnippet | null
+  /** 搜索结果：拼音匹配函数，用于高亮拼音命中的汉字 */
+  pinyin?: PinyinMatcher | null
 }
 
 const SNIPPET_ICON: Record<SearchSnippet['field'], string> = { location: '📍', note: '📝' }
@@ -28,7 +30,7 @@ const SNIPPET_ICON: Record<SearchSnippet['field'], string> = { location: '📍',
  * - 左滑显示删除按钮
  * - 点击卡片跳转详情页
  */
-function ActivityCard({ activity, showDate = true, keywords, snippet }: ActivityCardProps) {
+function ActivityCard({ activity, showDate = true, keywords, snippet, pinyin }: ActivityCardProps) {
   const navigate = useNavigate()
   const deleteActivity = useActivityStore((s) => s.deleteActivity)
   const typeCfg = getTypeConfig(activity.type)
@@ -55,11 +57,13 @@ function ActivityCard({ activity, showDate = true, keywords, snippet }: Activity
         </div>
         <div className="record-card__body">
           <div className="record-card__title">
-            {keywords ? <Highlight text={activity.title} keywords={keywords} /> : activity.title}
+            {keywords ? <Highlight text={activity.title} keywords={keywords} pinyin={pinyin} /> : activity.title}
           </div>
           {snippet && (
             <div className="record-card__snippet">
-              {SNIPPET_ICON[snippet.field]} <Highlight text={snippet.text} keywords={keywords ?? []} />
+              {SNIPPET_ICON[snippet.field]}{' '}
+              {/* 备注不参与拼音匹配，也就不做拼音高亮 */}
+              <Highlight text={snippet.text} keywords={keywords ?? []} pinyin={snippet.field === 'note' ? null : pinyin} />
             </div>
           )}
           <div className="record-card__meta">

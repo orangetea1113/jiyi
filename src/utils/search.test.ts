@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { makeActivity } from '../test/factories'
-import { excerpt, locationText, matchActivity, parseKeywords, searchActivities, splitHighlight } from './search'
+import PinyinMatch from 'pinyin-match'
+import { excerpt, locationText, matchActivity, parseKeywords, pinyinKey, searchActivities, splitHighlight } from './search'
 
 const titles = (hits: { activity: { title: string } }[]) => hits.map((h) => h.activity.title)
 
@@ -148,5 +149,80 @@ describe('splitHighlight', () => {
   it('handles empty text and no keywords', () => {
     expect(splitHighlight('', ['a'])).toEqual([{ text: '', hit: false }])
     expect(splitHighlight('abc', [])).toEqual([{ text: 'abc', hit: false }])
+  })
+})
+
+describe('pinyin search', () => {
+  const pinyin = PinyinMatch.match
+  const museum = makeActivity({ title: '上海博物馆·古埃及特展', type: 'exhibition', startTime: 3, locationName: '上海博物馆', address: '人民大道 201 号', city: '上海市', province: '上海市', note: '鸡皮疙瘩都起来了' })
+  const hotpot = makeActivity({ title: '火锅之夜', type: 'other', startTime: 2, locationName: '解放碑', address: '', city: '重庆市', province: '重庆市', note: '' })
+  const xian = makeActivity({ title: '大唐不夜城夜游', type: 'sightseeing', startTime: 1, locationName: '大唐不夜城', address: '', city: '西安市', province: '陕西省', note: '' })
+  const all = [museum, hotpot, xian]
+  const find = (q: string) => titles(searchActivities(all, q, null, pinyin))
+
+  it('only treats 2+ latin letters as pinyin, ignoring apostrophes', () => {
+    expect(pinyinKey('shanghai')).toBe('shanghai')
+    expect(pinyinKey("xi'an")).toBe('xian')
+    expect(pinyinKey('s')).toBeNull()
+    expect(pinyinKey('上海')).toBeNull()
+    expect(pinyinKey('5a')).toBeNull()
+  })
+
+  it('matches full pinyin, initials and mixed forms in titles', () => {
+    expect(find('bowuguan')).toEqual(['上海博物馆·古埃及特展'])
+    expect(find('shbwg')).toEqual(['上海博物馆·古埃及特展'])
+    expect(find('gaj')).toEqual(['上海博物馆·古埃及特展'])
+    expect(find('haibo')).toEqual(['上海博物馆·古埃及特展']) // 跨词：上「海博」物馆
+    expect(find('buyecheng')).toEqual(['大唐不夜城夜游'])
+    expect(find('byc')).toEqual(['大唐不夜城夜游'])
+  })
+
+  it('handles polyphonic characters and apostrophes', () => {
+    expect(find('chongqing')).toEqual(['火锅之夜']) // 重：chong / zhong
+    expect(find("xi'an")).toEqual(['大唐不夜城夜游'])
+  })
+
+  it('matches location fields and type labels by pinyin', () => {
+    expect(find('jiefangbei')).toEqual(['火锅之夜'])
+    expect(find('shanxi')).toEqual(['大唐不夜城夜游'])
+    expect(find('zhanlan')).toEqual(['上海博物馆·古埃及特展'])
+    expect(matchActivity(hotpot, ['jiefangbei'], pinyin)?.snippet?.field).toBe('location')
+  })
+
+  it('does not match notes by pinyin (abbreviations there are too noisy)', () => {
+    expect(find('gd')).toEqual([]) // 「疙瘩」只在备注里
+    expect(find('jipi')).toEqual([])
+  })
+
+  it('combines pinyin and text keywords (AND)', () => {
+    expect(find('shanghai 古埃及')).toEqual(['上海博物馆·古埃及特展'])
+    expect(find('shanghai 火锅')).toEqual([])
+  })
+
+  it('ignores pinyin hits covering a single character (too ambiguous)', () => {
+    // 「羊」有生僻读音 xiang，拼音库按前缀会让 xian 命中它
+    const yang = makeActivity({ title: '青羊区一日游', locationName: '', address: '', city: null, province: null })
+    expect(titles(searchActivities([yang], 'xian', null, pinyin))).toEqual([])
+    expect(find('bo')).toEqual([]) // 只命中「博」一个字
+    expect(splitHighlight('青羊区', ['xian'], pinyin)).toEqual([{ text: '青羊区', hit: false }])
+  })
+
+  it('does nothing without a pinyin matcher', () => {
+    expect(titles(searchActivities(all, 'bowuguan'))).toEqual([])
+  })
+
+  it('highlights characters matched by pinyin', () => {
+    expect(splitHighlight('上海博物馆·古埃及特展', ['bowuguan'], pinyin)).toEqual([
+      { text: '上海', hit: false },
+      { text: '博物馆', hit: true },
+      { text: '·古埃及特展', hit: false },
+    ])
+  })
+
+  it('highlights pinyin matches after an emoji at the right offset', () => {
+    expect(splitHighlight('🎭 演出剧场', ['juchang'], pinyin)).toEqual([
+      { text: '🎭 演出', hit: false },
+      { text: '剧场', hit: true },
+    ])
   })
 })

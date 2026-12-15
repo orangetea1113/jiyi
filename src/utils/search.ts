@@ -8,8 +8,40 @@ import type { Activity, ActivityType } from '../types'
  * - 关键词按空白拆分，多个关键词需同时命中（AND），每个关键词命中任一字段即可
  * - 搜索字段：标题、地点（名称 / 地址 / 城市 / 省份）、备注、活动类型名称
  * - 不区分大小写与全角半角（NFKC 归一化），如「ＫＴＶ」能搜到「ktv」
+ * - 拼音（传入 pinyin 匹配函数时）：标题、地点、类型名支持全拼、首字母与混合（shanghai / shbwg / haibo），
+ *   支持多音字；命中需覆盖至少 2 个字（按词搜索，避免单个音节的大量误命中）；
+ *   备注是长文本，拼音缩写容易误命中（如 gd 命中「疙瘩」），不参与拼音匹配
  * - 结果按活动时间倒序，与时间线一致
  */
+
+/**
+ * 拼音匹配函数（pinyin-match 的 match，由页面按需加载后传入）：
+ * 命中返回原文中的 [起, 止]（两端都包含，JS 字符串下标），未命中返回 false
+ */
+export type PinyinMatcher = (text: string, keyword: string) => [number, number] | false
+
+/**
+ * 能按拼音匹配的关键词：去掉隔音符（xi'an）后为 2 个及以上字母，返回去掉隔音符的结果，否则 null。
+ * 单个字母会命中大量汉字（任何声母相同的字），不做拼音匹配。
+ */
+export function pinyinKey(keyword: string): string | null {
+  const k = keyword.replace(/['’]/g, '')
+  return /^[a-z]{2,}$/.test(k) ? k : null
+}
+
+/**
+ * 用拼音匹配一段原文，返回命中范围（[起, 止)），不能 / 未命中时为 null。
+ * 只接受覆盖 2 个及以上字符的命中：单个音节对应的汉字太多，且拼音库按前缀匹配多音字，
+ * 会出现「xian」命中「羊」（生僻读音 xiang）这类误命中；按拼音搜索的通常也是词而不是单字。
+ */
+function pinyinRange(pinyin: PinyinMatcher | null | undefined, text: string, keyword: string): [number, number] | null {
+  const key = pinyin ? pinyinKey(keyword) : null
+  if (!key || !text) return null
+  const r = pinyin!(text, key)
+  if (!r) return null
+  const range: [number, number] = [r[0], r[1] + 1]
+  return Array.from(text.slice(...range)).length >= 2 ? range : null
+}
 
 /** 归一化：全角转半角 + 小写 */
 export const normalizeText = (s: string) => s.normalize('NFKC').toLowerCase()
@@ -74,18 +106,22 @@ export function excerpt(text: string, keyword: string, radius = 16): string {
 }
 
 /** 匹配单条记录；未命中返回 null */
-export function matchActivity(a: Activity, keywords: string[]): SearchHit | null {
+export function matchActivity(a: Activity, keywords: string[], pinyin: PinyinMatcher | null = null): SearchHit | null {
   if (keywords.length === 0) return null
 
+  const typeLabelRaw = getTypeConfig(a.type).label
+  const locationFields = [a.locationName, a.address, a.city ?? '', a.province ?? '']
   const title = normalizeText(a.title)
-  const typeLabel = normalizeText(getTypeConfig(a.type).label)
-  const location = normalizeText([a.locationName, a.address, a.city ?? '', a.province ?? ''].join('\n'))
+  const typeLabel = normalizeText(typeLabelRaw)
+  const location = normalizeText(locationFields.join('\n'))
   const note = normalizeText(a.note)
+  // 地点各字段分别做拼音匹配，避免首字母缩写跨字段拼出误命中
+  const py = (text: string, k: string) => pinyinRange(pinyin, text, k) !== null
 
   let snippet: SearchSnippet | null = null
   for (const k of keywords) {
-    if (title.includes(k) || typeLabel.includes(k)) continue
-    if (location.includes(k)) {
+    if (title.includes(k) || typeLabel.includes(k) || py(a.title, k) || py(typeLabelRaw, k)) continue
+    if (location.includes(k) || locationFields.some((f) => py(f, k))) {
       snippet ??= { field: 'location', text: locationText(a) }
       continue
     }
@@ -103,20 +139,28 @@ export function searchActivities(
   activities: readonly Activity[],
   query: string,
   type: ActivityType | null = null,
+  pinyin: PinyinMatcher | null = null,
 ): SearchHit[] {
   const keywords = parseKeywords(query)
   if (keywords.length === 0) return []
   const hits: SearchHit[] = []
   for (const a of activities) {
     if (type && a.type !== type) continue
-    const hit = matchActivity(a, keywords)
+    const hit = matchActivity(a, keywords, pinyin)
     if (hit) hits.push(hit)
   }
   return hits.sort((x, y) => y.activity.startTime - x.activity.startTime)
 }
 
-/** 高亮分段：把文本按关键词命中位置切成 [{ text, hit }]，供渲染 <mark> */
-export function splitHighlight(text: string, keywords: readonly string[]): { text: string; hit: boolean }[] {
+/**
+ * 高亮分段：把文本按关键词命中位置切成 [{ text, hit }]，供渲染 <mark>。
+ * 传入 pinyin 时，拼音命中的汉字也会高亮（备注片段不传，与匹配规则一致）。
+ */
+export function splitHighlight(
+  text: string,
+  keywords: readonly string[],
+  pinyin: PinyinMatcher | null = null,
+): { text: string; hit: boolean }[] {
   if (keywords.length === 0 || text === '') return [{ text, hit: false }]
 
   const { norm, start, end } = normalizeWithMap(text)
@@ -125,6 +169,8 @@ export function splitHighlight(text: string, keywords: readonly string[]): { tex
     for (let i = norm.indexOf(k); i >= 0; i = norm.indexOf(k, i + 1)) {
       marks.fill(true, start[i], end[i + k.length - 1])
     }
+    const r = pinyinRange(pinyin, text, k)
+    if (r) marks.fill(true, r[0], r[1])
   }
 
   const parts: { text: string; hit: boolean }[] = []

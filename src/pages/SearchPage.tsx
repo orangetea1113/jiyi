@@ -1,10 +1,11 @@
-import { useDeferredValue, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { SearchBar, type SearchBarRef } from 'antd-mobile'
 import { useActivityStore } from '../store/useActivityStore'
 import { isActivityType } from '../constants/activityTypes'
 import { useBack } from '../hooks/useBack'
-import { parseKeywords, searchActivities } from '../utils/search'
+import { parseKeywords, searchActivities, type PinyinMatcher } from '../utils/search'
+import { loadPinyinMatcher } from '../utils/pinyin'
 import { addSearchHistory, clearSearchHistory, loadSearchHistory } from '../utils/searchHistory'
 import ActivityCard from '../components/ActivityCard'
 import EmptyState from '../components/EmptyState'
@@ -15,7 +16,8 @@ import type { ActivityType } from '../types'
  * 搜索页（从时间线顶部搜索框进入）
  *
  * - 关键词与类型筛选保存在 URL（?q=&type=），从详情页返回时结果与滚动位置都还在
- * - 匹配规则见 utils/search：标题、地点、地址、城市、备注、类型名，多个关键词用空格分隔
+ * - 匹配规则见 utils/search：标题、地点、地址、城市、备注、类型名，多个关键词用空格分隔；
+ *   拼音匹配库进入页面后按需加载，加载完成前只按文字匹配
  * - 未输入时展示搜索历史（仅存本机）；按回车或点开某条结果时记入历史
  */
 export default function SearchPage() {
@@ -28,11 +30,27 @@ export default function SearchPage() {
   const activities = useActivityStore((s) => s.activities)
   const [history, setHistory] = useState(loadSearchHistory)
   const inputRef = useRef<SearchBarRef>(null)
+  const [pinyin, setPinyin] = useState<PinyinMatcher | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    loadPinyinMatcher().then(
+      // 函数本身作为 state：需包一层，否则会被当成 updater 调用
+      (m) => alive && setPinyin(() => m),
+      () => {}, // 加载失败（离线且未缓存等）：退化为只按文字搜索
+    )
+    return () => {
+      alive = false
+    }
+  }, [])
 
   // 输入时优先响应输入框，结果列表稍后更新
   const deferredQuery = useDeferredValue(query)
   const keywords = useMemo(() => parseKeywords(deferredQuery), [deferredQuery])
-  const hits = useMemo(() => searchActivities(activities, deferredQuery, type), [activities, deferredQuery, type])
+  const hits = useMemo(
+    () => searchActivities(activities, deferredQuery, type, pinyin),
+    [activities, deferredQuery, type, pinyin],
+  )
 
   const update = (next: { q?: string; type?: ActivityType | null }) => {
     // 从地址栏读最新参数：setSearchParams(fn) 传入的是本次渲染时的旧快照，
@@ -75,7 +93,7 @@ export default function SearchPage() {
           value={query}
           // 新进入（没带关键词）时自动聚焦弹出键盘；从详情页返回到已有结果时不弹
           autoFocus={!query}
-          placeholder="搜索标题、地点、城市、备注"
+          placeholder="搜索标题、地点、备注，支持拼音"
           maxLength={50}
           // 默认只在聚焦时显示「取消」；本页没有顶部返回按钮，需始终显示
           showCancelButton={() => true}
@@ -107,9 +125,9 @@ export default function SearchPage() {
             </section>
           )}
           <p className="search-home__tip">
-            可搜索标题、地点、地址、城市、备注和活动类型
+            可搜索标题、地点、地址、城市、备注和活动类型，支持拼音
             <br />
-            多个关键词用空格分隔，如「上海 话剧」
+            多个关键词用空格分隔，如「上海 话剧」「shanghai bwg」
           </p>
         </div>
       ) : (
@@ -120,7 +138,13 @@ export default function SearchPage() {
             // 点开结果（捕获阶段，早于卡片跳转）时记入搜索历史
             <div className="card-list" onClickCapture={() => remember(deferredQuery)}>
               {hits.map((h) => (
-                <ActivityCard key={h.activity.id} activity={h.activity} keywords={keywords} snippet={h.snippet} />
+                <ActivityCard
+                  key={h.activity.id}
+                  activity={h.activity}
+                  keywords={keywords}
+                  snippet={h.snippet}
+                  pinyin={pinyin}
+                />
               ))}
             </div>
           ) : (
