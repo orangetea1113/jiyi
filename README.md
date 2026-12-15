@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/orangetea1113/jiyi/actions/workflows/ci.yml/badge.svg)](https://github.com/orangetea1113/jiyi/actions/workflows/ci.yml)
 
-记录看过的展览、演出、密室、剧本杀、景点等线下活动，按时间线 / 日历回顾，并在中国地图上点亮足迹。
+记录看过的展览、演出、密室、剧本杀、景点等线下活动，按时间线 / 日历回顾，按关键词搜索，并在中国地图上点亮足迹。
 
 技术栈：React 19 + TypeScript + Vite 7 + antd-mobile（移动端组件库）+ Zustand（状态管理）+ IndexedDB / idb（本地持久化）+ d3-geo / d3-zoom + SVG（足迹地图）+ vite-plugin-pwa（可安装、离线可用）。
 
@@ -37,12 +37,12 @@ Key 在 [高德开放平台](https://console.amap.com) 申请，服务平台选�
 src/
 ├── App.tsx                 路由表
 ├── layouts/AppLayout.tsx   底部 Tab 布局（含页面级错误边界）
-├── pages/                  页面：首页、足迹地图、我的、列表、详情、表单、隐私政策
+├── pages/                  页面：首页、足迹地图、我的、列表、详情、表单、搜索、隐私政策
 ├── components/             通用组件（PageNavBar、ActivityCard、CalendarGrid、UpdatePrompt 新版本提示 ...）
 ├── store/                  Zustand store、IndexedDB 持久化层（db.ts）、旧版 localStorage 数据迁移（legacy.ts）
 ├── services/amap.ts        高德 POI 搜索
 ├── hooks/useBack.ts        安全返回（无应用内历史时回退到兜底页）
-├── utils/                  日期、图片压缩、轻提示与确认弹窗、备份导入导出、地点坐标
+├── utils/                  日期、图片压缩、轻提示与确认弹窗、备份导入导出、地点坐标、搜索匹配与搜索历史
 ├── constants/              活动类型配置
 ├── data/mockData.ts        演示数据（首次打开时写入）
 ├── test/                   测试初始化（fake-indexeddb、内存 localStorage）与测试数据工厂
@@ -59,6 +59,7 @@ pwa-assets.config.ts        PWA 图标生成配置
 - 旧版本存在 localStorage（key：`ji-yi-store`）的数据会在首次启动时自动迁移到 IndexedDB，成功后清除。
 - 照片上传时会压缩为长边 1280px 的 JPEG（dataURL）随记录存储；写满时会提示。
 - 多个标签页通过 BroadcastChannel 同步修改。
+- 搜索在本地完成；最近 8 条搜索关键词保存在 localStorage（key：`ji-yi-search-history`），不随备份导出。
 - 从主屏幕打开（已安装）时会申请持久化存储（`navigator.storage.persist()`），降低浏览器清理数据的可能；仍建议定期导出备份。
 - 「我的 → 数据导出 / 数据导入」可导出全部记录为 JSON，或从备份合并 / 覆盖恢复。
 - 首次打开会写入一组示例记录（id 以 `mock-` 开头），Tab 页顶部提示条可一键清除；导出时不含示例记录，导入时也会忽略。
@@ -79,6 +80,9 @@ pwa-assets.config.ts        PWA 图标生成配置
 - 组件库主题色通过 `index.css` 中的 `--adm-color-primary` 等 CSS 变量设置。
 - 足迹地图页懒加载，地图由 `components/FootprintMap` 用 d3-geo 投影 + SVG 绘制，d3-zoom 处理拖动 / 缩放；
   聚合与配色逻辑在 `utils/footprint.ts`。
+- 搜索（`/search?q=&type=`）的匹配规则在 `utils/search.ts`：标题、地点、地址、城市、省份、备注、类型名，
+  多个关键词需同时命中，不区分大小写与全角半角。高亮与备注片段通过逐字归一化的下标映射对回原文，
+  不要直接用归一化后字符串的下标切原文（「…」「㎡」等字符归一化后长度会变）。
 - 地图数据修改后运行 `npm run geo` 重新生成 `public/geo/china.topo.json`。**不要加 `-simplify`**：
   按比例简化会删掉南海诸岛、沿海岛屿和九段线线段，`chinaMap.test.ts` 会校验多边形数量与源数据一致。
 

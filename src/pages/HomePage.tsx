@@ -15,6 +15,7 @@ type ViewMode = 'list' | 'calendar'
 /**
  * 首页 — 时间线 / 日历视图
  *
+ * - 顶部搜索入口（进入 /search）
  * - 月份导航（前/后切换）
  * - 列表 / 日历视图切换
  * - 横向类型筛选（对列表、日历圆点、当日列表同时生效）
@@ -74,6 +75,12 @@ export default function HomePage() {
 
   return (
     <div className="page page-home">
+      <div className="home-search-bar">
+        <button type="button" className="home-search" onClick={() => navigate('/search')}>
+          🔍 搜索标题、地点、城市、备注
+        </button>
+      </div>
+
       <MonthNavigator
         year={cursor.year}
         month={cursor.month}

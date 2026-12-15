@@ -10,6 +10,7 @@ import ActivityFormPage from './pages/ActivityFormPage'
 import ActivityDetailPage from './pages/ActivityDetailPage'
 import ProfilePage from './pages/ProfilePage'
 import PrivacyPage from './pages/PrivacyPage'
+import SearchPage from './pages/SearchPage'
 
 // 足迹地图页懒加载：d3 与地图数据仅在进入 /map 时才下载（Service Worker 会在后台预缓存，离线也能打开）
 const MapPage = lazy(() => import('./pages/MapPage'))
@@ -27,6 +28,7 @@ const MapPage = lazy(() => import('./pages/MapPage'))
  *   /activities/new        新建记录（?type=）
  *   /activities/:id        记录详情
  *   /activities/:id/edit   编辑记录
+ *   /search                搜索记录（?q= / ?type=）
  *   /privacy               隐私政策
  */
 export default function App() {
@@ -60,6 +62,7 @@ export default function App() {
           <Route path="/activities/new" element={<ActivityFormPage />} />
           <Route path="/activities/:id" element={<ActivityDetailPage />} />
           <Route path="/activities/:id/edit" element={<ActivityFormPage />} />
+          <Route path="/search" element={<SearchPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
