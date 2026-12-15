@@ -52,7 +52,8 @@ export default function App() {
   }
 
   return (
-    <BrowserRouter>
+    // 部署在子路径（如 GitHub Pages 的 /jiyi/）时，路由都相对于 Vite 的 base
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <PageErrorBoundary>
         <Routes>
           <Route element={<AppLayout />}>

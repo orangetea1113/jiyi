@@ -14,14 +14,13 @@ export default defineConfig({
       // 图标由 npm run icons（pwa-assets.config.ts）生成在 public/，已被下方 globPatterns 预缓存，
       // 关闭插件自带的图标追加，避免预缓存清单里重复
       includeManifestIcons: false,
+      // id / start_url / scope 不写死：插件默认取 Vite 的 base，
+      // 本地是 /，部署到 GitHub Pages（npm run build:pages）时是 /jiyi/
       manifest: {
-        id: '/',
         name: '迹忆 · 个人活动足迹记录',
         short_name: '迹忆',
         description: '记录看过的展览、演出、密室、剧本杀、景点等线下活动，在地图上点亮足迹',
         lang: 'zh-CN',
-        start_url: '/',
-        scope: '/',
         display: 'standalone',
         orientation: 'portrait',
         theme_color: THEME_COLOR,

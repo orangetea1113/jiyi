@@ -1,15 +1,18 @@
 # 每次推送到 main 或提交 PR 时：安装依赖 → lint → 测试 → 类型检查 + 生产构建
+# 推送到 main 且检查全部通过后，再部署到 GitHub Pages（https://orangetea1113.github.io/jiyi/）
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
+  # 也可以在 Actions 页面手动重新部署
+  workflow_dispatch:
 
-# 同一分支有新的推送时，取消还在跑的旧任务
+# 同一分支有新的推送时，PR 的旧任务直接取消；main 上不取消，避免打断正在进行的部署
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -38,3 +41,37 @@ jobs:
       # npm run build = tsc -b（类型检查）+ vite build
       - name: 类型检查与构建
         run: npm run build
+
+      # 以下只在 main 上执行：按 GitHub Pages 的子路径 /jiyi/ 重新构建并上传
+      - name: 构建 GitHub Pages 版本
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: npm run build:pages
+        env:
+          # 可选：在仓库 Settings → Secrets 配置后启用高德地点搜索（Key 会出现在前端代码里，需在高德控制台设域名白名单）
+          VITE_AMAP_KEY: ${{ secrets.VITE_AMAP_KEY }}
+
+      - name: 上传 Pages 产物
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # 部署排队进行，不互相取消
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: 部署到 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

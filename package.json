@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "geo": "mapshaper -i geo-src/china.json -filter-fields name,adcode -o public/geo/china.topo.json format=topojson quantization=100000",
     "preview": "vite preview",
-    "icons": "pwa-assets-generator"
+    "icons": "pwa-assets-generator",
+    "build:pages": "tsc -b && vite build --base=/jiyi/ && node -e \"require('fs').copyFileSync('dist/index.html','dist/404.html')\""
   },
   "dependencies": {
     "antd-mobile": "^5.43.0",

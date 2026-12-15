@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/orangetea1113/jiyi/actions/workflows/ci.yml/badge.svg)](https://github.com/orangetea1113/jiyi/actions/workflows/ci.yml)
 
+在线体验：https://orangetea1113.github.io/jiyi/ （可添加到手机主屏幕，离线可用）
+
 记录看过的展览、演出、密室、剧本杀、景点等线下活动，按时间线 / 日历回顾，按关键词搜索，在中国地图上点亮足迹，并生成年度回顾。
 
 技术栈：React 19 + TypeScript + Vite 7 + antd-mobile（移动端组件库）+ Zustand（状态管理）+ IndexedDB / idb（本地持久化）+ d3-geo / d3-zoom + SVG（足迹地图）+ vite-plugin-pwa（可安装、离线可用）。
@@ -16,6 +18,7 @@ npm run preview  # 预览生产构建
 npm run lint     # oxlint
 npm test         # Vitest 单元 / 集成测试（npm run test:watch 进入监听模式）
 npm run icons    # 修改 public/favicon.svg 后重新生成 PWA 图标
+npm run build:pages  # 按 GitHub Pages 子路径 /jiyi/ 构建（CI 部署用）
 ```
 
 ### 高德地点搜索（可选）
@@ -69,6 +72,14 @@ pwa-assets.config.ts        PWA 图标生成配置
 
 - 推送到 main 或提交 PR 时，GitHub Actions（`.github/workflows/ci.yml`）会依次运行 lint、测试、类型检查与构建；
   提交前可在本地跑同样的命令：`npm run lint && npm test && npm run build`。
+- 部署：main 上检查全部通过后，CI 用 `npm run build:pages` 构建并发布到 GitHub Pages（仓库 Settings → Pages →
+  Source 需选「GitHub Actions」）。也可在 Actions 页面手动运行 CI 重新部署。
+  - 站点在子路径 `/jiyi/` 下：静态资源路径用 `import.meta.env.BASE_URL` 拼接，路由已设置 `basename`，
+    不要在代码里写死以 `/` 开头的资源地址。仓库改名时同步修改 `build:pages` 中的 `--base`。
+  - GitHub Pages 不支持单页应用的路径回退，`build:pages` 会把 `index.html` 复制为 `404.html`，
+    让 `/jiyi/map` 这类深链接首次打开也能进入应用；之后由 Service Worker 接管。
+  - 高德地点搜索默认不启用；如需启用，在仓库 Secrets 中添加 `VITE_AMAP_KEY`，并在高德控制台把
+    `orangetea1113.github.io` 加入域名白名单。
 
 - 测试与被测文件放在一起（`*.test.ts`），覆盖日期工具、备份解析与合并、坐标归一化、高德结果解析、
   旧数据迁移，以及 store 的完整读写流程（基于 fake-indexeddb）。改动 store / 存储结构时请同步补测试。
@@ -96,6 +107,6 @@ pwa-assets.config.ts        PWA 图标生成配置
   （含地图页与地图数据），首次访问后整站离线可用；离线时只有高德地点搜索不可用。
   - 新版本采用「提示后更新」：发现新版本时 `components/UpdatePrompt` 在顶部浮出提示，用户点「更新」才刷新，
     避免打断正在填写的表单；应用打开期间每小时及每次回到前台时检查一次更新。
-  - 部署要求：HTTPS（localhost 除外）；未知路径回退到 `index.html`；`sw.js` 与 `index.html` 不要设置长缓存
+  - 部署要求（GitHub Pages 已满足）：HTTPS（localhost 除外）；未知路径回退到 `index.html`；`sw.js` 与 `index.html` 不要设置长缓存
     （`Cache-Control: no-cache`），否则用户收不到新版本。`assets/` 下带哈希的文件可以长期缓存。
   - Service Worker 只在生产构建中启用，开发时（`npm run dev`）不注册；调试请用 `npm run build && npm run preview`。
