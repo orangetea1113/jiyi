@@ -650,7 +650,7 @@ h1, h2, h3 {
   height: 100%;
 }
 
-.page-map .echarts-map-wrap {
+.page-map .map-wrap {
   position: relative;
   flex: 1;
   min-height: 320px;
@@ -661,9 +661,137 @@ h1, h2, h3 {
   border: 1px solid var(--jiyi-border);
 }
 
-.echarts-map {
-  width: 100%;
-  height: 100%;
+/* 足迹地图（d3-geo + SVG） */
+.footprint-map {
+  position: absolute;
+  inset: 0;
+  /* 手势全部交给 d3-zoom，避免浏览器自身的滚动 / 缩放抢占 */
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.footprint-map__svg {
+  display: block;
+  cursor: grab;
+}
+
+.footprint-map__svg:active {
+  cursor: grabbing;
+}
+
+.footprint-map__province {
+  fill: #f2f3f5;
+  stroke: #d8d9de;
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  transition: fill 0.2s;
+}
+
+.footprint-map__svg--heat .footprint-map__province {
+  cursor: pointer;
+}
+
+.footprint-map__svg--heat .footprint-map__province:hover,
+.footprint-map__svg--heat .footprint-map__province.is-active {
+  stroke: var(--jiyi-text);
+  stroke-width: 1.5;
+}
+
+/* 南海九段线：线段本身是很细的多边形，加描边保证缩小时也清晰可见 */
+.footprint-map__dashline {
+  fill: #9a9ba0;
+  stroke: #9a9ba0;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.footprint-map__point {
+  cursor: pointer;
+}
+
+.footprint-map__dot {
+  fill: var(--jiyi-primary);
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.footprint-map__point.is-selected .footprint-map__dot {
+  fill: #fff;
+  stroke: var(--jiyi-primary);
+  stroke-width: 3;
+}
+
+.footprint-map__hit {
+  fill: transparent;
+}
+
+/* 涟漪：两圈错开半个周期，向外扩散并淡出 */
+.footprint-map__ripple {
+  fill: none;
+  stroke: var(--jiyi-primary);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: footprint-ripple 3s ease-out infinite;
+  pointer-events: none;
+}
+
+.footprint-map__ripple--late {
+  animation-delay: -1.5s;
+}
+
+@keyframes footprint-ripple {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footprint-map__ripple {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* 热力图例 */
+.footprint-map__legend {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--jiyi-text-secondary);
+  pointer-events: none;
+}
+
+.footprint-map__legend-bar {
+  width: 64px;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(to right, #fcebeb, #f7c1c1, #ee0a24);
+}
+
+.footprint-map__reset {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 4px 12px;
+  border: 1px solid var(--jiyi-border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  font-size: 12px;
+  color: var(--jiyi-text);
+  cursor: pointer;
 }
 
 .map-mode-tabs {

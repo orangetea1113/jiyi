@@ -4,7 +4,7 @@
 
 记录看过的展览、演出、密室、剧本杀、景点等线下活动，按时间线 / 日历回顾，并在中国地图上点亮足迹。
 
-技术栈：React 19 + TypeScript + Vite 7 + antd-mobile（移动端组件库）+ Zustand（状态管理）+ IndexedDB / idb（本地持久化）+ ECharts（足迹地图）。
+技术栈：React 19 + TypeScript + Vite 7 + antd-mobile（移动端组件库）+ Zustand（状态管理）+ IndexedDB / idb（本地持久化）+ d3-geo / d3-zoom + SVG（足迹地图）。
 
 ## 快速开始
 
@@ -46,7 +46,8 @@ src/
 ├── data/mockData.ts        演示数据（首次打开时写入）
 ├── test/                   测试初始化（fake-indexeddb、内存 localStorage）与测试数据工厂
 └── types/                  类型定义
-public/geo/china.json       中国省级行政区 GeoJSON（足迹地图用）
+public/geo/china.topo.json  中国省级行政区 TopoJSON（足迹地图用，由 npm run geo 生成）
+geo-src/china.json          地图源数据（阿里 DataV GeoJSON，不直接发布）
 ```
 
 ## 数据说明
@@ -72,4 +73,7 @@ public/geo/china.json       中国省级行政区 GeoJSON（足迹地图用）
 - antd-mobile 的命令式弹层（Toast / Dialog / ImageViewer.show 等）在 React 19 下依赖 `main.tsx` 中的
   `unstableSetRender` 兼容设置（官方方案，见 https://mobile.ant.design/guide/v5-for-19 ），不要删除。
 - 组件库主题色通过 `index.css` 中的 `--adm-color-primary` 等 CSS 变量设置。
-- 足迹地图页懒加载，ECharts 按需引入（`echarts/core` + 所需图表/组件），新增图表类型时记得在 `MapPage` 中 `echarts.use` 注册。
+- 足迹地图页懒加载，地图由 `components/FootprintMap` 用 d3-geo 投影 + SVG 绘制，d3-zoom 处理拖动 / 缩放；
+  聚合与配色逻辑在 `utils/footprint.ts`。
+- 地图数据修改后运行 `npm run geo` 重新生成 `public/geo/china.topo.json`。**不要加 `-simplify`**：
+  按比例简化会删掉南海诸岛、沿海岛屿和九段线线段，`chinaMap.test.ts` 会校验多边形数量与源数据一致。

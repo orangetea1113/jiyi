@@ -22,5 +22,7 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  // 测试文件由 tsconfig.test.json 检查（需要 Node 类型），应用代码只能使用浏览器 API
+  "exclude": ["src/**/*.test.ts", "src/test"]
 }
