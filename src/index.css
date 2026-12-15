@@ -1320,3 +1320,342 @@ h1, h2, h3 {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ---------- 年度回顾 ---------- */
+.review-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: calc(100% - 24px);
+  margin: 0 12px 4px;
+  padding: 14px 16px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(120deg, #fff1f0, #fff);
+  text-align: left;
+  cursor: pointer;
+}
+
+.review-entry__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--jiyi-text);
+}
+
+.review-entry__sub {
+  font-size: 12px;
+  color: var(--jiyi-text-secondary);
+}
+
+.review-years {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #fff;
+  border-bottom: 1px solid var(--jiyi-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.review-years .type-pill {
+  border: none;
+  font: inherit;
+  font-size: 13px;
+}
+
+.review-body {
+  padding: 12px 12px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.review-hero {
+  padding: 20px 16px 8px;
+}
+
+.review-hero__label {
+  font-size: 14px;
+  color: var(--jiyi-text-secondary);
+}
+
+.review-hero__value {
+  margin-top: 4px;
+  font-size: 56px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--jiyi-text);
+}
+
+.review-hero__unit {
+  margin-left: 6px;
+  font-size: 16px;
+  font-weight: normal;
+}
+
+.review-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.review-kpi {
+  padding: 12px;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.review-kpi__value {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.review-kpi__label {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--jiyi-text-secondary);
+}
+
+.review-card {
+  padding: 16px;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.review-card__title {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.review-card__caption {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--jiyi-text-secondary);
+}
+
+.review-card__link {
+  margin-top: 12px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 13px;
+  color: var(--jiyi-primary);
+  cursor: pointer;
+}
+
+/* 每月场次柱状图 */
+.monthly-chart__readout {
+  height: 18px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--jiyi-text-secondary);
+}
+
+.monthly-chart__plot {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  height: 120px;
+  padding-top: 18px; /* 给最高柱的数值留位置 */
+  border-bottom: 1px solid var(--jiyi-border);
+}
+
+.monthly-chart__col {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+  padding: 0 2px;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.monthly-chart__col:focus-visible {
+  outline: 2px solid var(--jiyi-primary);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+.monthly-chart__bar {
+  position: relative;
+  width: 100%;
+  max-width: 24px;
+  min-height: 3px;
+  border-radius: 4px 4px 0 0;
+  background: #c8c9cc;
+  transition: opacity 0.15s;
+}
+
+.monthly-chart__col.is-max .monthly-chart__bar {
+  background: var(--jiyi-primary);
+}
+
+.monthly-chart__col.is-selected .monthly-chart__bar {
+  opacity: 0.7;
+}
+
+.monthly-chart__value {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--jiyi-text);
+}
+
+.monthly-chart__axis {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  margin-top: 4px;
+  font-size: 11px;
+  text-align: center;
+  color: var(--jiyi-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 活动类型：按场数排序的横向条 */
+.review-types {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.review-types__row {
+  display: grid;
+  grid-template-columns: 76px 1fr 28px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.review-types__label {
+  font-size: 13px;
+  color: var(--jiyi-text);
+  white-space: nowrap;
+}
+
+.review-types__track {
+  height: 10px;
+}
+
+.review-types__bar {
+  display: block;
+  height: 100%;
+  min-width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: var(--jiyi-primary);
+}
+
+.review-types__count {
+  font-size: 13px;
+  text-align: right;
+  color: var(--jiyi-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 年度之最 */
+.review-facts {
+  margin: 0;
+  padding: 0;
+}
+
+.review-facts__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 0;
+  border: none;
+  border-top: 1px solid var(--jiyi-border);
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--jiyi-text);
+  text-align: left;
+}
+
+.review-facts li:first-child .review-facts__row {
+  border-top: none;
+  padding-top: 0;
+}
+
+button.review-facts__row {
+  cursor: pointer;
+}
+
+.review-facts__label {
+  flex-shrink: 0;
+  width: 60px;
+  color: var(--jiyi-text-secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.review-facts__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 20px;
+}
+
+.review-facts__sub {
+  font-size: 12px;
+  color: var(--jiyi-text-secondary);
+}
+
+.review-facts__rate {
+  --star-size: 12px;
+  --active-color: var(--jiyi-primary);
+}
+
+.review-facts__arrow {
+  color: var(--jiyi-text-secondary);
+  line-height: 20px;
+}
+
+/* 新点亮的省份 */
+.review-provinces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.review-provinces__item {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff1f0;
+  font-size: 13px;
+  color: var(--jiyi-text);
+}
+
+.review-provinces__count {
+  margin-left: 4px;
+  font-size: 12px;
+  color: var(--jiyi-text-secondary);
+}
+
+/* 照片墙 */
+.review-photos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.review-photos__item {
+  aspect-ratio: 1;
+  border: none;
+  border-radius: 8px;
+  background-color: var(--jiyi-fill);
+  background-size: cover;
+  background-position: center;
+  cursor: pointer;
+}

@@ -1,0 +1,226 @@
+import { useMemo, type ReactNode } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Rate } from 'antd-mobile'
+import { useActivityStore } from '../store/useActivityStore'
+import { useBack } from '../hooks/useBack'
+import { formatDate } from '../utils/date'
+import { availableYears, buildYearReview, defaultReviewYear } from '../utils/yearReview'
+import PageNavBar from '../components/PageNavBar'
+import EmptyState from '../components/EmptyState'
+import MonthlyChart from '../components/MonthlyChart'
+
+/**
+ * 年度回顾（从「我的」进入，懒加载）
+ *
+ * 年份保存在 URL（?year=），缺省或无效时取默认年份（今年有记录看今年，否则看最近一年）。
+ * 统计逻辑在 utils/yearReview.ts，本页只负责展示与跳转。
+ */
+export default function ReviewPage() {
+  const navigate = useNavigate()
+  const back = useBack('/profile')
+  const [params, setParams] = useSearchParams()
+  const activities = useActivityStore((s) => s.activities)
+
+  const years = useMemo(() => availableYears(activities), [activities])
+  const rawYear = Number(params.get('year'))
+  const year = years.includes(rawYear) ? rawYear : defaultReviewYear(activities)
+  const review = useMemo(() => buildYearReview(activities, year), [activities, year])
+
+  const selectYear = (y: number) => {
+    setParams({ year: String(y) }, { replace: true })
+    window.scrollTo({ top: 0 })
+  }
+
+  const busiest = review.busiestMonths.map((m) => `${m + 1}月`).join('、')
+  const busiestCount = review.busiestMonths.length ? review.monthly[review.busiestMonths[0]] : 0
+  const maxTypeCount = review.types[0]?.count ?? 1
+  const weekendPct = Math.round(review.weekendShare * 100)
+
+  return (
+    <div className="page page-review">
+      <PageNavBar title="年度回顾" onBack={back} />
+
+      {years.length > 1 && (
+        <div className="review-years" role="tablist" aria-label="选择年份">
+          {years.map((y) => (
+            <button
+              type="button"
+              key={y}
+              role="tab"
+              aria-selected={y === year}
+              className={`type-pill ${y === year ? 'active' : ''}`}
+              onClick={() => selectYear(y)}
+            >
+              {y}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {review.total === 0 ? (
+        <EmptyState text={`${year} 年还没有记录，去记录第一场活动吧！`} onAction={() => navigate('/activities/new')} />
+      ) : (
+        <div className="review-body">
+          <section className="review-hero">
+            <div className="review-hero__label">{year} 年，你一共记录了</div>
+            <div className="review-hero__value">
+              {review.total}
+              <span className="review-hero__unit">场线下活动</span>
+            </div>
+          </section>
+
+          <div className="review-kpis">
+            <Kpi label="城市" value={review.cities} />
+            <Kpi label="省份" value={review.provinces} />
+            <Kpi label="地点" value={review.places} />
+          </div>
+
+          <ReviewCard title="每月场次">
+            <MonthlyChart values={review.monthly} highlight={review.busiestMonths} />
+            <p className="review-card__caption">
+              最忙的是 {busiest}
+              {review.busiestMonths.length > 1 ? '，各' : '，共'} {busiestCount} 场
+            </p>
+          </ReviewCard>
+
+          <ReviewCard title="活动类型">
+            <div className="review-types">
+              {review.types.map((t) => (
+                <button
+                  type="button"
+                  key={t.value}
+                  className="review-types__row"
+                  onClick={() => navigate(`/activities?type=${t.value}&year=${year}`)}
+                >
+                  <span className="review-types__label">
+                    {t.icon} {t.label}
+                  </span>
+                  <span className="review-types__track">
+                    <span className="review-types__bar" style={{ width: `${(t.count / maxTypeCount) * 100}%` }} />
+                  </span>
+                  <span className="review-types__count">{t.count}</span>
+                </button>
+              ))}
+            </div>
+          </ReviewCard>
+
+          <ReviewCard title="年度之最">
+            <ul className="review-facts">
+              {review.topPlace && (
+                <Fact
+                  icon="📍"
+                  label="最常去"
+                  onClick={() => {
+                    const p = new URLSearchParams({ location: review.topPlace!.name, year: String(year) })
+                    if (review.topPlace!.coord) p.set('coord', review.topPlace!.coord)
+                    navigate(`/activities?${p}`)
+                  }}
+                >
+                  {review.topPlace.name}
+                  <span className="review-facts__sub">去了 {review.topPlace.count} 次</span>
+                </Fact>
+              )}
+              {review.topRated.map((a, i) => (
+                <Fact key={a.id} icon="⭐" label={i === 0 ? '评分最高' : ''} onClick={() => navigate(`/activities/${a.id}`)}>
+                  {a.title}
+                  <Rate className="review-facts__rate" value={a.rating} readOnly />
+                </Fact>
+              ))}
+              {review.first && (
+                <Fact icon="🌱" label="第一场" onClick={() => navigate(`/activities/${review.first!.id}`)}>
+                  {review.first.title}
+                  <span className="review-facts__sub">{formatDate(review.first.startTime)}</span>
+                </Fact>
+              )}
+              {review.last && (
+                <Fact icon="🏁" label="最近一场" onClick={() => navigate(`/activities/${review.last!.id}`)}>
+                  {review.last.title}
+                  <span className="review-facts__sub">{formatDate(review.last.startTime)}</span>
+                </Fact>
+              )}
+              <Fact icon="📆" label="周末出门">
+                {weekendPct}% 的活动在周末
+                <span className="review-facts__sub">
+                  {weekendPct >= 60 ? '周末出动型' : weekendPct <= 40 ? '工作日也不闲着' : '周末工作日都安排上了'}
+                </span>
+              </Fact>
+            </ul>
+          </ReviewCard>
+
+          {review.newProvinces.length > 0 && (
+            <ReviewCard title={`新点亮 ${review.newProvinces.length} 个省份`}>
+              <div className="review-provinces">
+                {review.newProvinces.map((p) => (
+                  <span key={p.name} className="review-provinces__item">
+                    {p.name}
+                    <span className="review-provinces__count">{p.count} 场</span>
+                  </span>
+                ))}
+              </div>
+              <button type="button" className="review-card__link" onClick={() => navigate('/map')}>
+                去足迹地图看看 ›
+              </button>
+            </ReviewCard>
+          )}
+
+          {review.photos.length > 0 && (
+            <ReviewCard title="照片墙">
+              <div className="review-photos">
+                {review.photos.map((p) => (
+                  <button
+                    type="button"
+                    key={p.activityId}
+                    className="review-photos__item"
+                    style={{ backgroundImage: `url("${p.src}")` }}
+                    aria-label={p.title}
+                    onClick={() => navigate(`/activities/${p.activityId}`)}
+                  />
+                ))}
+              </div>
+            </ReviewCard>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Kpi({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="review-kpi">
+      <div className="review-kpi__value">{value}</div>
+      <div className="review-kpi__label">{label}</div>
+    </div>
+  )
+}
+
+function ReviewCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="review-card">
+      <h3 className="review-card__title">{title}</h3>
+      {children}
+    </section>
+  )
+}
+
+function Fact({ icon, label, onClick, children }: { icon: string; label: string; onClick?: () => void; children: ReactNode }) {
+  const body = (
+    <>
+      <span className="review-facts__icon" aria-hidden="true">{icon}</span>
+      <span className="review-facts__label">{label}</span>
+      <span className="review-facts__main">{children}</span>
+      {onClick && <span className="review-facts__arrow" aria-hidden="true">›</span>}
+    </>
+  )
+  return (
+    <li>
+      {onClick ? (
+        <button type="button" className="review-facts__row" onClick={onClick}>
+          {body}
+        </button>
+      ) : (
+        <div className="review-facts__row">{body}</div>
+      )}
+    </li>
+  )
+}

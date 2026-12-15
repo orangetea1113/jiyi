@@ -1,4 +1,4 @@
-import { lazy } from 'react'
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Button } from 'antd-mobile'
 import { useActivityStore } from './store/useActivityStore'
@@ -14,6 +14,8 @@ import SearchPage from './pages/SearchPage'
 
 // 足迹地图页懒加载：d3 与地图数据仅在进入 /map 时才下载（Service Worker 会在后台预缓存，离线也能打开）
 const MapPage = lazy(() => import('./pages/MapPage'))
+// 年度回顾懒加载：只有从「我的」进入时才下载
+const ReviewPage = lazy(() => import('./pages/ReviewPage'))
 
 /**
  * 路由表
@@ -29,6 +31,7 @@ const MapPage = lazy(() => import('./pages/MapPage'))
  *   /activities/:id        记录详情
  *   /activities/:id/edit   编辑记录
  *   /search                搜索记录（?q= / ?type=）
+ *   /review                年度回顾（?year=，懒加载）
  *   /privacy               隐私政策
  */
 export default function App() {
@@ -63,6 +66,14 @@ export default function App() {
           <Route path="/activities/:id" element={<ActivityDetailPage />} />
           <Route path="/activities/:id/edit" element={<ActivityFormPage />} />
           <Route path="/search" element={<SearchPage />} />
+          <Route
+            path="/review"
+            element={
+              <Suspense fallback={<div className="page-loading">加载中...</div>}>
+                <ReviewPage />
+              </Suspense>
+            }
+          />
           <Route path="/privacy" element={<PrivacyPage />} />
 
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/orangetea1113/jiyi/actions/workflows/ci.yml/badge.svg)](https://github.com/orangetea1113/jiyi/actions/workflows/ci.yml)
 
-记录看过的展览、演出、密室、剧本杀、景点等线下活动，按时间线 / 日历回顾，按关键词搜索，并在中国地图上点亮足迹。
+记录看过的展览、演出、密室、剧本杀、景点等线下活动，按时间线 / 日历回顾，按关键词搜索，在中国地图上点亮足迹，并生成年度回顾。
 
 技术栈：React 19 + TypeScript + Vite 7 + antd-mobile（移动端组件库）+ Zustand（状态管理）+ IndexedDB / idb（本地持久化）+ d3-geo / d3-zoom + SVG（足迹地图）+ vite-plugin-pwa（可安装、离线可用）。
 
@@ -37,12 +37,12 @@ Key 在 [高德开放平台](https://console.amap.com) 申请，服务平台选�
 src/
 ├── App.tsx                 路由表
 ├── layouts/AppLayout.tsx   底部 Tab 布局（含页面级错误边界）
-├── pages/                  页面：首页、足迹地图、我的、列表、详情、表单、搜索、隐私政策
+├── pages/                  页面：首页、足迹地图、我的、列表、详情、表单、搜索、年度回顾、隐私政策
 ├── components/             通用组件（PageNavBar、ActivityCard、CalendarGrid、UpdatePrompt 新版本提示 ...）
 ├── store/                  Zustand store、IndexedDB 持久化层（db.ts）、旧版 localStorage 数据迁移（legacy.ts）
 ├── services/amap.ts        高德 POI 搜索
 ├── hooks/useBack.ts        安全返回（无应用内历史时回退到兜底页）
-├── utils/                  日期、图片压缩、轻提示与确认弹窗、备份导入导出、地点坐标、搜索匹配与搜索历史
+├── utils/                  日期、图片压缩、轻提示与确认弹窗、备份导入导出、地点坐标、搜索匹配与搜索历史、年度回顾统计
 ├── constants/              活动类型配置
 ├── data/mockData.ts        演示数据（首次打开时写入）
 ├── test/                   测试初始化（fake-indexeddb、内存 localStorage）与测试数据工厂
@@ -83,6 +83,8 @@ pwa-assets.config.ts        PWA 图标生成配置
 - 搜索（`/search?q=&type=`）的匹配规则在 `utils/search.ts`：标题、地点、地址、城市、省份、备注、类型名，
   多个关键词需同时命中，不区分大小写与全角半角。高亮与备注片段通过逐字归一化的下标映射对回原文，
   不要直接用归一化后字符串的下标切原文（「…」「㎡」等字符归一化后长度会变）。
+- 年度回顾（`/review?year=`，懒加载）的统计在 `utils/yearReview.ts`，页面只负责展示。从回顾跳到记录列表时带上
+  `year` 参数（`/activities?type=&year=`），保证列表条数与回顾中的数字一致。
 - 地图数据修改后运行 `npm run geo` 重新生成 `public/geo/china.topo.json`。**不要加 `-simplify`**：
   按比例简化会删掉南海诸岛、沿海岛屿和九段线线段，`chinaMap.test.ts` 会校验多边形数量与源数据一致。
 

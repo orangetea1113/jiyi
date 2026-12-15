@@ -40,6 +40,7 @@ const IMPORT_ACTIONS: { key: ImportMode; text: string; description: string; dang
  *
  * 功能：
  * - 统计卡片：总计/今年/本月
+ * - 年度回顾入口
  * - 类型分布进度条（各类型占比可视化）
  * - 分类管理列表：点击跳转到筛选列表页
  * - 设置入口：数据导出 / 导入、隐私政策
@@ -134,6 +135,12 @@ export default function ProfilePage() {
           📅 今年 {stats.yearCount} 场 · 本月 {stats.monthCount} 场
         </div>
       </div>
+
+      {/* 年度回顾入口 */}
+      <button type="button" className="review-entry" onClick={() => navigate('/review')}>
+        <span className="review-entry__title">🎉 年度回顾</span>
+        <span className="review-entry__sub">看看这一年去了哪些地方 ›</span>
+      </button>
 
       {/* 类型分布 */}
       <div className="section-title">📊 类型分布</div>
