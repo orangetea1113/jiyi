@@ -4,7 +4,7 @@
 
 记录看过的展览、演出、密室、剧本杀、景点等线下活动，按时间线 / 日历回顾，并在中国地图上点亮足迹。
 
-技术栈：React 19 + TypeScript + Vite 7 + antd-mobile（移动端组件库）+ Zustand（状态管理）+ IndexedDB / idb（本地持久化）+ d3-geo / d3-zoom + SVG（足迹地图）。
+技术栈：React 19 + TypeScript + Vite 7 + antd-mobile（移动端组件库）+ Zustand（状态管理）+ IndexedDB / idb（本地持久化）+ d3-geo / d3-zoom + SVG（足迹地图）+ vite-plugin-pwa（可安装、离线可用）。
 
 ## 快速开始
 
@@ -15,6 +15,7 @@ npm run build    # 类型检查 + 生产构建，输出到 dist/
 npm run preview  # 预览生产构建
 npm run lint     # oxlint
 npm test         # Vitest 单元 / 集成测试（npm run test:watch 进入监听模式）
+npm run icons    # 修改 public/favicon.svg 后重新生成 PWA 图标
 ```
 
 ### 高德地点搜索（可选）
@@ -37,7 +38,7 @@ src/
 ├── App.tsx                 路由表
 ├── layouts/AppLayout.tsx   底部 Tab 布局（含页面级错误边界）
 ├── pages/                  页面：首页、足迹地图、我的、列表、详情、表单、隐私政策
-├── components/             通用组件（PageNavBar、ActivityCard、CalendarGrid ...）
+├── components/             通用组件（PageNavBar、ActivityCard、CalendarGrid、UpdatePrompt 新版本提示 ...）
 ├── store/                  Zustand store、IndexedDB 持久化层（db.ts）、旧版 localStorage 数据迁移（legacy.ts）
 ├── services/amap.ts        高德 POI 搜索
 ├── hooks/useBack.ts        安全返回（无应用内历史时回退到兜底页）
@@ -48,6 +49,8 @@ src/
 └── types/                  类型定义
 public/geo/china.topo.json  中国省级行政区 TopoJSON（足迹地图用，由 npm run geo 生成）
 geo-src/china.json          地图源数据（阿里 DataV GeoJSON，不直接发布）
+public/favicon.svg          应用图标源文件；pwa-*.png、maskable-icon、apple-touch-icon、favicon.ico 由 npm run icons 生成
+pwa-assets.config.ts        PWA 图标生成配置
 ```
 
 ## 数据说明
@@ -56,6 +59,7 @@ geo-src/china.json          地图源数据（阿里 DataV GeoJSON，不直接�
 - 旧版本存在 localStorage（key：`ji-yi-store`）的数据会在首次启动时自动迁移到 IndexedDB，成功后清除。
 - 照片上传时会压缩为长边 1280px 的 JPEG（dataURL）随记录存储；写满时会提示。
 - 多个标签页通过 BroadcastChannel 同步修改。
+- 从主屏幕打开（已安装）时会申请持久化存储（`navigator.storage.persist()`），降低浏览器清理数据的可能；仍建议定期导出备份。
 - 「我的 → 数据导出 / 数据导入」可导出全部记录为 JSON，或从备份合并 / 覆盖恢复。
 - 首次打开会写入一组示例记录（id 以 `mock-` 开头），Tab 页顶部提示条可一键清除；导出时不含示例记录，导入时也会忽略。
 - 升级数据结构时提高 `store/db.ts` 中的 `DB_VERSION`，在 `upgrade` 中按旧版本逐级迁移，**不要直接用 Mock 覆盖用户数据**。
@@ -77,3 +81,11 @@ geo-src/china.json          地图源数据（阿里 DataV GeoJSON，不直接�
   聚合与配色逻辑在 `utils/footprint.ts`。
 - 地图数据修改后运行 `npm run geo` 重新生成 `public/geo/china.topo.json`。**不要加 `-simplify`**：
   按比例简化会删掉南海诸岛、沿海岛屿和九段线线段，`chinaMap.test.ts` 会校验多边形数量与源数据一致。
+
+- PWA：构建时 vite-plugin-pwa 生成 `manifest.webmanifest` 与 Service Worker（`sw.js`），预缓存全部构建产物
+  （含地图页与地图数据），首次访问后整站离线可用；离线时只有高德地点搜索不可用。
+  - 新版本采用「提示后更新」：发现新版本时 `components/UpdatePrompt` 在顶部浮出提示，用户点「更新」才刷新，
+    避免打断正在填写的表单；应用打开期间每小时及每次回到前台时检查一次更新。
+  - 部署要求：HTTPS（localhost 除外）；未知路径回退到 `index.html`；`sw.js` 与 `index.html` 不要设置长缓存
+    （`Cache-Control: no-cache`），否则用户收不到新版本。`assets/` 下带哈希的文件可以长期缓存。
+  - Service Worker 只在生产构建中启用，开发时（`npm run dev`）不注册；调试请用 `npm run build && npm run preview`。

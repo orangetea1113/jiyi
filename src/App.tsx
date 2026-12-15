@@ -11,7 +11,7 @@ import ActivityDetailPage from './pages/ActivityDetailPage'
 import ProfilePage from './pages/ProfilePage'
 import PrivacyPage from './pages/PrivacyPage'
 
-// 足迹地图页懒加载：ECharts 仅在进入 /map 时才下载
+// 足迹地图页懒加载：d3 与地图数据仅在进入 /map 时才下载（Service Worker 会在后台预缓存，离线也能打开）
 const MapPage = lazy(() => import('./pages/MapPage'))
 
 /**

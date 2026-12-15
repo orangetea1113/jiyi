@@ -71,4 +71,24 @@ describe('searchPoi', () => {
     amap = await loadAmap()
     await expect(amap.searchPoi('x')).rejects.toThrow('INVALID_USER_KEY')
   })
+
+  it('turns network failures into readable errors, distinguishing offline', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))
+    const { searchPoi } = await loadAmap()
+
+    vi.stubGlobal('navigator', { onLine: true })
+    await expect(searchPoi('x')).rejects.toThrow('网络连接失败')
+
+    vi.stubGlobal('navigator', { onLine: false })
+    await expect(searchPoi('x')).rejects.toThrow('当前处于离线状态')
+  })
+
+  it('rethrows the original error when the request was aborted', async () => {
+    const abortError = new DOMException('Aborted', 'AbortError')
+    vi.stubGlobal('fetch', vi.fn(async () => { throw abortError }))
+    const { searchPoi } = await loadAmap()
+    const controller = new AbortController()
+    controller.abort()
+    await expect(searchPoi('x', { signal: controller.signal })).rejects.toBe(abortError)
+  })
 })

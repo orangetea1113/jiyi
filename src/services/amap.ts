@@ -72,7 +72,14 @@ export async function searchPoi(
   })
   if (city) params.set('city', city)
 
-  const res = await fetch(`https://restapi.amap.com/v3/place/text?${params.toString()}`, { signal })
+  let res: Response
+  try {
+    res = await fetch(`https://restapi.amap.com/v3/place/text?${params.toString()}`, { signal })
+  } catch (err) {
+    // 取消请求原样抛出，由调用方忽略；断网等网络错误换成可读提示（PWA 离线打开时很常见）
+    if (signal?.aborted) throw err
+    throw new Error(globalThis.navigator?.onLine === false ? '当前处于离线状态' : '网络连接失败')
+  }
   if (!res.ok) throw new Error(`高德接口请求失败（HTTP ${res.status}）`)
 
   const data: AmapPlaceResponse = await res.json()
