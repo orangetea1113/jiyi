@@ -47,7 +47,8 @@ jobs:
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: npm run build:pages
         env:
-          # 可选：在仓库 Settings → Secrets 配置后启用高德地点搜索（Key 会出现在前端代码里，需在高德控制台设域名白名单）
+          # 高德地点搜索 Key（仓库 Settings → Secrets → Actions）；未配置时为空，地点退化为手动输入。
+          # Key 会出现在前端代码里，无法用白名单限制，需在高德控制台关注调用量
           VITE_AMAP_KEY: ${{ secrets.VITE_AMAP_KEY }}
 
       - name: 上传 Pages 产物

@@ -32,7 +32,9 @@ VITE_AMAP_KEY=你的Key
 Key 在 [高德开放平台](https://console.amap.com) 申请，服务平台选「Web服务」。
 配置后新建记录时可搜索地点，自动回填坐标与省市，用于足迹地图；未配置时地点为普通文本输入。
 
-> 注意：`VITE_` 前缀的变量会被打包进前端代码，Key 对访问者可见，请在高德控制台配置域名白名单 / 调用配额。
+> 注意：`VITE_` 前缀的变量会被打包进前端代码，Key 对访问者可见，任何人都能拿去消耗调用额度。
+> 「Web服务」Key 只能设 IP 白名单，而请求来自各用户的浏览器，无法用白名单限制；请在高德控制台关注调用量，
+> 发现异常时重置 Key 并同步更新 GitHub Secret。如需彻底隐藏 Key，要另行部署一个后端代理转发请求。
 
 ## 目录结构
 
@@ -78,8 +80,8 @@ pwa-assets.config.ts        PWA 图标生成配置
     不要在代码里写死以 `/` 开头的资源地址。仓库改名时同步修改 `build:pages` 中的 `--base`。
   - GitHub Pages 不支持单页应用的路径回退，`build:pages` 会把 `index.html` 复制为 `404.html`，
     让 `/jiyi/map` 这类深链接首次打开也能进入应用；之后由 Service Worker 接管。
-  - 高德地点搜索默认不启用；如需启用，在仓库 Secrets 中添加 `VITE_AMAP_KEY`，并在高德控制台把
-    `orangetea1113.github.io` 加入域名白名单。
+  - 高德地点搜索：线上构建从仓库 Secret `VITE_AMAP_KEY` 读取 Key（「Web服务」类型），未配置时地点为普通文本输入。
+    更换 Key 后在 Actions 页面手动运行 CI 重新部署。Key 暴露风险见上文「高德地点搜索」。
 
 - 测试与被测文件放在一起（`*.test.ts`），覆盖日期工具、备份解析与合并、坐标归一化、高德结果解析、
   旧数据迁移，以及 store 的完整读写流程（基于 fake-indexeddb）。改动 store / 存储结构时请同步补测试。
