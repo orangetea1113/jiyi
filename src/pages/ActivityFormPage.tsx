@@ -1,8 +1,9 @@
-import { useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   Button,
   DatePicker,
+  Dialog,
   ImageUploader,
   Input,
   List,
@@ -14,7 +15,8 @@ import {
 } from 'antd-mobile'
 import { useActivity, useActivityStore } from '../store/useActivityStore'
 import { getTypeConfig, isActivityType } from '../constants/activityTypes'
-import { formatDateTime } from '../utils/date'
+import { formatDateTime, formatRelative } from '../utils/date'
+import { clearDraft, loadDraft, saveDraft } from '../utils/draft'
 import { compressImage } from '../utils/image'
 import { toast } from '../utils/toast'
 import { confirmDanger } from '../utils/dialog'
@@ -24,6 +26,7 @@ import NotFoundView from '../components/NotFoundView'
 import { AMAP_CONFIGURED, type AmapPoi } from '../services/amap'
 import type { Activity, ActivityFormData, ActivityType } from '../types'
 import PageNavBar from '../components/PageNavBar'
+import TypeSelectorPopup from '../components/TypeSelectorPopup'
 
 const MAX_PHOTOS = 9
 const NOTE_MAX_LENGTH = 500
@@ -119,7 +122,6 @@ function ActivityForm({ existing, type }: { existing?: Activity; type: ActivityT
   const back = useBack(existing ? `/activities/${existing.id}` : '/')
   const addActivity = useActivityStore((s) => s.addActivity)
   const updateActivity = useActivityStore((s) => s.updateActivity)
-  const typeCfg = getTypeConfig(type)
 
   // 初始快照：用于脏检测（只在挂载时计算一次）
   const [initial] = useState(() => toFormData(existing, type))
@@ -128,7 +130,10 @@ function ActivityForm({ existing, type }: { existing?: Activity; type: ActivityT
     initial.photos.map((url, i) => ({ url, key: `init-${i}` })),
   )
 
+  const typeCfg = getTypeConfig(form.type)
+
   const [pickerVisible, setPickerVisible] = useState(false)
+  const [typePickerVisible, setTypePickerVisible] = useState(false)
   const savingRef = useRef(false)
 
   const setField = <K extends keyof ActivityFormData>(key: K, value: ActivityFormData[K]) =>
@@ -136,6 +141,75 @@ function ActivityForm({ existing, type }: { existing?: Activity; type: ActivityT
 
   const current = normalize({ ...form, photos: toPhotoUrls(photoItems) })
   const isDirty = !isSameForm(current, normalize(initial))
+
+  // ── 草稿（仅新建）：见 utils/draft ──
+  // 检查完已有草稿（恢复或丢弃）之前不自动保存，以免覆盖上次的草稿
+  const [draftChecked, setDraftChecked] = useState(isEdit)
+  // 已保存成功或确认放弃：不再写草稿
+  const finishedRef = useRef(false)
+  // 尚未写入的最新表单内容（防抖期间切到后台时立即写入）
+  const pendingDraftRef = useRef<ActivityFormData | null>(null)
+  const draftPromptedRef = useRef(false)
+
+  useEffect(() => {
+    if (isEdit || draftPromptedRef.current) return
+    draftPromptedRef.current = true // StrictMode 下 effect 会执行两次，只询问一次
+    void (async () => {
+      const draft = await loadDraft().catch(() => null)
+      if (draft) {
+        const label = draft.data.title.trim() || `${getTypeConfig(draft.data.type).label}记录`
+        const restore = await Dialog.confirm({
+          title: '恢复草稿？',
+          content: `上次有一条未保存的「${label}」（${formatRelative(draft.savedAt)}），是否继续编辑？`,
+          confirmText: '恢复',
+          cancelText: '不用了',
+        })
+        if (restore) {
+          setForm(draft.data)
+          setPhotoItems(draft.data.photos.map((url, i) => ({ url, key: `draft-${i}` })))
+        } else {
+          await clearDraft()
+        }
+      }
+      setDraftChecked(true)
+    })()
+  }, [isEdit])
+
+  // 表单有改动时防抖保存；改回初始状态时清除
+  useEffect(() => {
+    if (isEdit || !draftChecked || finishedRef.current) return
+    if (!isDirty) {
+      pendingDraftRef.current = null
+      void clearDraft()
+      return
+    }
+    pendingDraftRef.current = current
+    const timer = setTimeout(() => {
+      pendingDraftRef.current = null
+      if (!finishedRef.current) void saveDraft(current)
+    }, 800)
+    return () => clearTimeout(timer)
+    // current 每次渲染都是新对象，依赖其来源 form / photoItems 即可
+  }, [isEdit, draftChecked, isDirty, form, photoItems])
+
+  // 切到后台（去选照片、切换应用）或离开页面（如系统返回手势）时立即写入，不等防抖
+  useEffect(() => {
+    if (isEdit) return
+    const flush = () => {
+      const data = pendingDraftRef.current
+      if (!data || finishedRef.current) return
+      pendingDraftRef.current = null
+      void saveDraft(data)
+    }
+    const onVisibility = () => document.visibilityState === 'hidden' && flush()
+    document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('pagehide', flush)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('pagehide', flush)
+      flush()
+    }
+  }, [isEdit])
 
   // ── 地点：手动修改名称后，之前搜索得到的坐标不再可信 ──
   const handleLocationInput = (value: string) => {
@@ -174,6 +248,10 @@ function ActivityForm({ existing, type }: { existing?: Activity; type: ActivityT
     ) {
       return
     }
+    if (!isEdit) {
+      finishedRef.current = true
+      void clearDraft()
+    }
     back()
   }
 
@@ -190,6 +268,10 @@ function ActivityForm({ existing, type }: { existing?: Activity; type: ActivityT
       // 写入失败：store 已提示原因（如存储空间不足），留在当前页让用户调整
       savingRef.current = false
       return
+    }
+    if (!isEdit) {
+      finishedRef.current = true
+      void clearDraft()
     }
 
     toast.success(existing ? '已更新' : '已记录', 1200)
@@ -223,6 +305,7 @@ function ActivityForm({ existing, type }: { existing?: Activity; type: ActivityT
 
       <List className="form-list">
         <List.Item
+          onClick={() => setTypePickerVisible(true)}
           extra={
             <Tag fill="outline" color={typeCfg.color}>
               {typeCfg.icon} {typeCfg.label}
@@ -314,6 +397,12 @@ function ActivityForm({ existing, type }: { existing?: Activity; type: ActivityT
         max={new Date(thisYear + 5, 11, 31)}
         renderLabel={renderDateLabel}
         onConfirm={(d) => setField('startTime', d.getTime())}
+      />
+
+      <TypeSelectorPopup
+        visible={typePickerVisible}
+        onSelect={(t) => setField('type', t)}
+        onClose={() => setTypePickerVisible(false)}
       />
 
       <div className="form-bottom">

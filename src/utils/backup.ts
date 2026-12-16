@@ -21,7 +21,7 @@ const strOrNull = (v: unknown) => (isStr(v) && v ? v : null)
  * 校验并规整单条记录：id / title / type / startTime 必须合法，
  * 其余字段缺失或类型不对时回落为默认值（兼容旧版本导出的数据）。
  */
-function toActivity(raw: unknown): Activity | null {
+export function toActivity(raw: unknown): Activity | null {
   if (typeof raw !== 'object' || raw === null) return null
   const r = raw as Record<string, unknown>
 

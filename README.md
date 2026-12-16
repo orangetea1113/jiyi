@@ -64,6 +64,7 @@ pwa-assets.config.ts        PWA 图标生成配置
 - 旧版本存在 localStorage（key：`ji-yi-store`）的数据会在首次启动时自动迁移到 IndexedDB，成功后清除。
 - 照片上传时会压缩为长边 1280px 的 JPEG（dataURL）随记录存储；写满时会提示。
 - 多个标签页通过 BroadcastChannel 同步修改。
+- 新建记录时表单内容会自动保存为草稿（IndexedDB `meta` 中的 `draft:new`），应用被系统回收后再次新建时可恢复；保存成功或放弃后清除。
 - 搜索在本地完成；最近 8 条搜索关键词保存在 localStorage（key：`ji-yi-search-history`），不随备份导出。
 - 从主屏幕打开（已安装）时会申请持久化存储（`navigator.storage.persist()`），降低浏览器清理数据的可能；仍建议定期导出备份。
 - 「我的 → 数据导出 / 数据导入」可导出全部记录为 JSON，或从备份合并 / 覆盖恢复。

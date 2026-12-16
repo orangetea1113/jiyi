@@ -14,6 +14,15 @@ export function formatDateTime(ts: number): string {
   return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
 }
 
+/** 相对时间「刚刚 / 5 分钟前 / 3 小时前」，超过一天显示完整日期时间 */
+export function formatRelative(ts: number, now = Date.now()): string {
+  const minutes = Math.floor((now - ts) / 60_000)
+  if (minutes < 1) return '刚刚'
+  if (minutes < 60) return `${minutes} 分钟前`
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} 小时前`
+  return formatDateTime(ts)
+}
+
 /** 月份标题「2026年8月」 */
 export function formatMonthTitle(year: number, month: number): string {
   return `${year}年${month + 1}月`

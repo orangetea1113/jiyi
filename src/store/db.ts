@@ -16,7 +16,10 @@ const DB_VERSION = 1
 
 interface JiYiDB extends DBSchema {
   activities: { key: string; value: Activity }
-  /** 元信息，如 initialized：是否已完成首次初始化（写入 Mock 或迁移旧数据） */
+  /**
+   * 元信息，如 initialized：是否已完成首次初始化（写入 Mock 或迁移旧数据）；
+   * draft:new：新建记录的未保存草稿
+   */
   meta: { key: string; value: unknown }
 }
 
@@ -71,6 +74,19 @@ export async function replaceActivities(list: Activity[]): Promise<void> {
     tx.objectStore('meta').put(true, 'initialized'),
     tx.done,
   ])
+}
+
+/** 读取 meta 中的一项（如新建记录的草稿，见 utils/draft） */
+export async function getMeta(key: string): Promise<unknown> {
+  return (await getDB()).get('meta', key)
+}
+
+export async function setMeta(key: string, value: unknown): Promise<void> {
+  await (await getDB()).put('meta', value, key)
+}
+
+export async function deleteMeta(key: string): Promise<void> {
+  await (await getDB()).delete('meta', key)
 }
 
 /** 写入失败是否因为存储配额不足 */

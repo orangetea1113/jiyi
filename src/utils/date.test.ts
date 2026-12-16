@@ -4,6 +4,7 @@ import {
   formatDateForFile,
   formatDateTime,
   formatMonthTitle,
+  formatRelative,
   getDaysInMonth,
   getFirstWeekday,
   isInMonth,
@@ -43,5 +44,13 @@ describe('date utils', () => {
   it('formats file date from local date (not UTC)', () => {
     // 本地凌晨：toISOString 在东八区会得到前一天，这里必须是当天
     expect(formatDateForFile(new Date(2026, 0, 2, 0, 30))).toBe('2026-01-02')
+  })
+
+  it('formats relative time, falling back to full datetime after a day', () => {
+    const now = ts(2026, 7, 15, 12, 0)
+    expect(formatRelative(now - 30_000, now)).toBe('刚刚')
+    expect(formatRelative(now - 5 * 60_000, now)).toBe('5 分钟前')
+    expect(formatRelative(now - 3 * 3600_000, now)).toBe('3 小时前')
+    expect(formatRelative(ts(2026, 7, 13, 9, 5), now)).toBe('2026年8月13日 09:05')
   })
 })
