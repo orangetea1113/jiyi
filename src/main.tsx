@@ -5,6 +5,8 @@ import './index.css'
 import App from './App.tsx'
 import UpdatePrompt from './components/UpdatePrompt'
 import { useActivityStore } from './store/useActivityStore'
+import { cleanupOrphanPhotos } from './store/photos'
+import { loadDraft } from './utils/draft'
 
 /**
  * antd-mobile 的命令式弹层（Toast / Dialog 等）默认用 ReactDOM.render 挂载，React 19 已移除该 API。
@@ -22,7 +24,20 @@ unstableSetRender((node, container) => {
 })
 
 // 尽早开始从 IndexedDB 加载数据，与首屏渲染并行
-void useActivityStore.getState().init()
+void useActivityStore
+  .getState()
+  .init()
+  .then(() => {
+    // 首屏之后再清理没有被引用的照片（上传后放弃保存、编辑时移除的照片等）
+    setTimeout(() => {
+      void (async () => {
+        const { status, activities } = useActivityStore.getState()
+        if (status !== 'ready') return
+        const draft = await loadDraft()
+        await cleanupOrphanPhotos(activities, draft?.data.photos)
+      })().catch((err: unknown) => console.warn('[photos] 清理照片失败', err))
+    }, 3000)
+  })
 
 /**
  * 从主屏幕打开（已安装为 PWA）时申请持久化存储，避免浏览器在磁盘紧张时清掉 IndexedDB 里的记录。

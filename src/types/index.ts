@@ -23,10 +23,24 @@ export interface Activity {
   city: string | null
   rating: number // 0 表示未评分，1-5 为有效评分
   note: string
-  photos: string[] // 照片 dataURL 数组（上传时压缩为 JPEG，见 utils/image）
+  /**
+   * 照片引用：照片库（IndexedDB photos 存储）中的 id，
+   * 或可直接显示的 URL（示例数据的内联 SVG）。见 utils/photoRef
+   */
+  photos: string[]
   createdAt: number
   updatedAt: number
 }
 
 /** 创建/编辑表单数据（不含 id/时间戳） */
 export type ActivityFormData = Omit<Activity, 'id' | 'createdAt' | 'updatedAt'>
+
+/** 照片库中的一张照片 */
+export interface PhotoRecord {
+  id: string
+  /** 压缩后的原图（JPEG，长边 1280px，见 utils/image） */
+  blob: Blob
+  /** 缩略图；旧数据迁移或导入时为 null，首次显示时生成并回写 */
+  thumb: Blob | null
+  createdAt: number
+}

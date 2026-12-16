@@ -8,6 +8,7 @@ import { confirmDelete } from '../utils/dialog'
 import { useBack } from '../hooks/useBack'
 import NotFoundView from '../components/NotFoundView'
 import PageNavBar from '../components/PageNavBar'
+import { usePhotoUrls } from '../hooks/usePhotoUrls'
 
 /**
  * 记录详情页
@@ -22,11 +23,11 @@ export default function ActivityDetailPage() {
   const { id } = useParams()
   const activity = useActivity(id)
   const deleteActivity = useActivityStore((s) => s.deleteActivity)
+  const photos = usePhotoUrls(activity?.photos ?? [], 'full').map((url) => url ?? '')
 
   if (!activity) return <NotFoundView title="记录详情" />
 
   const typeCfg = getTypeConfig(activity.type)
-  const { photos } = activity
 
   const handleDelete = async () => {
     if (!(await confirmDelete())) return

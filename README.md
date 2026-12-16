@@ -44,9 +44,9 @@ src/
 ├── layouts/AppLayout.tsx   底部 Tab 布局（含页面级错误边界）
 ├── pages/                  页面：首页、足迹地图、我的、列表、详情、表单、搜索、年度回顾、隐私政策
 ├── components/             通用组件（PageNavBar、ActivityCard、CalendarGrid、UpdatePrompt 新版本提示 ...）
-├── store/                  Zustand store、IndexedDB 持久化层（db.ts）、旧版 localStorage 数据迁移（legacy.ts）
+├── store/                  Zustand store、IndexedDB 持久化层（db.ts）、照片库读取与上传（photos.ts）、旧版 localStorage 数据迁移（legacy.ts）
 ├── services/amap.ts        高德 POI 搜索
-├── hooks/useBack.ts        安全返回（无应用内历史时回退到兜底页）
+├── hooks/                  useBack 安全返回（无应用内历史时回退到兜底页）、usePhotoUrls 照片引用 → 可显示的 URL
 ├── utils/                  日期、图片压缩、轻提示与确认弹窗、备份导入导出、地点坐标、搜索匹配与搜索历史、年度回顾统计
 ├── constants/              活动类型配置
 ├── data/mockData.ts        演示数据（首次打开时写入）
@@ -62,7 +62,10 @@ pwa-assets.config.ts        PWA 图标生成配置
 
 - 所有数据保存在浏览器 IndexedDB（库名 `ji-yi`，每条记录一行），无后端。增删改只写涉及的记录，容量取决于磁盘空间。
 - 旧版本存在 localStorage（key：`ji-yi-store`）的数据会在首次启动时自动迁移到 IndexedDB，成功后清除。
-- 照片上传时会压缩为长边 1280px 的 JPEG（dataURL）随记录存储；写满时会提示。
+- 照片上传时压缩为长边 1280px 的 JPEG，以 Blob 单独存在 `photos` 存储中，记录只保存照片 id；
+  列表与照片墙用短边 240px 的缩略图（旧数据首次显示时生成）。写满时会提示。
+  删除记录或编辑时移除的照片随之删除；上传后未保存的照片在下次启动时清理（保留 24 小时宽限期）。
+- 导出备份时照片内联为 dataURL，文件自成一体，格式与旧版本一致；导入时再转存到照片库。
 - 多个标签页通过 BroadcastChannel 同步修改。
 - 新建记录时表单内容会自动保存为草稿（IndexedDB `meta` 中的 `draft:new`），应用被系统回收后再次新建时可恢复；保存成功或放弃后清除。
 - 搜索在本地完成；最近 8 条搜索关键词保存在 localStorage（key：`ji-yi-search-history`），不随备份导出。

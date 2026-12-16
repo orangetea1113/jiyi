@@ -20,7 +20,7 @@ export interface PosterContent {
   topTypes: { icon: string; label: string; count: number }[]
   /** 年度之最，最多 3 行 */
   highlights: { icon: string; label: string; text: string }[]
-  /** 照片（最多 3 张） */
+  /** 照片（最多 3 张）：posterContent 给出照片引用，ReviewPage 绘制前替换为可显示的 URL */
   photos: string[]
 }
 

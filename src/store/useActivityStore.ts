@@ -11,6 +11,9 @@ import {
   saveActivities,
 } from './db'
 import { clearLegacyStore, readLegacyStore } from './legacy'
+import { forgetPhotos } from './photos'
+import { createId } from '../utils/id'
+import { externalizePhotos, storedPhotoIds } from '../utils/photoRef'
 
 type LoadStatus = 'loading' | 'ready' | 'error'
 
@@ -40,13 +43,6 @@ interface ActivityStore {
   ) => Promise<{ added: number; updated: number } | null>
 }
 
-function createId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID()
-  }
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
-}
-
 /** 跨标签页同步：本页写入成功后广播，其它标签页收到后重新读取 */
 const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('ji-yi-sync') : null
 
@@ -54,9 +50,10 @@ const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('
  * 执行一次写入：成功后通知其它标签页；失败时提示用户并返回 false。
  * 所有写操作都是「先写存储、成功后再改内存」，失败时界面与存储保持一致，无需回滚。
  */
-async function write(op: () => Promise<void>): Promise<boolean> {
+async function write(op: () => Promise<void>, removedPhotos: readonly string[] = []): Promise<boolean> {
   try {
     await op()
+    forgetPhotos(removedPhotos)
     channel?.postMessage('changed')
     return true
   } catch (err) {
@@ -79,11 +76,18 @@ async function loadInitial(): Promise<Activity[]> {
   if (await isInitialized()) return loadActivities()
 
   const legacy = readLegacyStore()
-  const initial = legacy ?? MOCK_ACTIVITIES
-  await replaceActivities(initial)
+  // 旧版记录内联着 dataURL 照片：转存到照片库
+  const { activities: initial, photos } = externalizePhotos(legacy ?? MOCK_ACTIVITIES)
+  await replaceActivities(initial, { putPhotos: photos })
   // 已安全写入 IndexedDB 后再清理旧数据，释放 localStorage 空间
   if (legacy) clearLegacyStore()
   return initial
+}
+
+/** list 中不在 keep 里的元素 */
+const without = (list: readonly string[], keep: readonly string[]) => {
+  const set = new Set(keep)
+  return list.filter((x) => !set.has(x))
 }
 
 let initPromise: Promise<void> | null = null
@@ -116,7 +120,7 @@ export const useActivityStore = create<ActivityStore>()((set, get) => ({
   addActivity: async (data) => {
     const now = Date.now()
     const activity: Activity = { ...data, id: createId(), createdAt: now, updatedAt: now }
-    if (!(await write(() => saveActivities([activity])))) return null
+    if (!(await write(() => saveActivities({ put: [activity] })))) return null
     set((s) => ({ activities: [activity, ...s.activities] }))
     return activity.id
   },
@@ -125,13 +129,16 @@ export const useActivityStore = create<ActivityStore>()((set, get) => ({
     const old = get().activities.find((a) => a.id === id)
     if (!old) return false
     const next: Activity = { ...old, ...data, updatedAt: Date.now() }
-    if (!(await write(() => saveActivities([next])))) return false
+    // 编辑时移除的照片一并删除
+    const removePhotos = without(storedPhotoIds([old]), next.photos)
+    if (!(await write(() => saveActivities({ put: [next], removePhotos }), removePhotos))) return false
     set((s) => ({ activities: s.activities.map((a) => (a.id === id ? next : a)) }))
     return true
   },
 
   deleteActivity: async (id) => {
-    if (!(await write(() => saveActivities([], [id])))) return false
+    const removePhotos = storedPhotoIds(get().activities.filter((a) => a.id === id))
+    if (!(await write(() => saveActivities({ remove: [id], removePhotos }), removePhotos))) return false
     set((s) => ({ activities: s.activities.filter((a) => a.id !== id) }))
     return true
   },
@@ -139,21 +146,37 @@ export const useActivityStore = create<ActivityStore>()((set, get) => ({
   clearDemoData: async () => {
     const ids = get().activities.filter(isDemoActivity).map((a) => a.id)
     if (ids.length === 0) return true
-    if (!(await write(() => saveActivities([], ids)))) return false
+    if (!(await write(() => saveActivities({ remove: ids })))) return false
     set((s) => ({ activities: s.activities.filter((a) => !isDemoActivity(a)) }))
     return true
   },
 
   importActivities: async (incoming, mode) => {
+    // 备份中的照片是内联 dataURL，写入前转存到照片库
     if (mode === 'replace') {
-      if (!(await write(() => replaceActivities(incoming)))) return null
-      set({ activities: incoming })
-      return { added: incoming.length, updated: 0 }
+      const { activities, photos } = externalizePhotos(incoming)
+      const removePhotos = without(storedPhotoIds(get().activities), storedPhotoIds(activities))
+      if (!(await write(() => replaceActivities(activities, { putPhotos: photos, removePhotos }), removePhotos))) {
+        return null
+      }
+      set({ activities })
+      return { added: activities.length, updated: 0 }
     }
-    const result = mergeActivities(get().activities, incoming)
-    if (!(await write(() => saveActivities(result.changed)))) return null
+    const current = get().activities
+    const result = mergeActivities(current, incoming)
+    // 只转存真正要写入的记录：重复导入同一份备份不会产生多余的照片
+    const { activities: changed, photos } = externalizePhotos(result.changed)
+    // 被更新的记录：旧版本引用的照片一并删除
+    const changedIds = new Set(changed.map((a) => a.id))
+    const removePhotos = without(
+      storedPhotoIds(current.filter((a) => changedIds.has(a.id))),
+      storedPhotoIds(changed),
+    )
+    if (!(await write(() => saveActivities({ put: changed, putPhotos: photos, removePhotos }), removePhotos))) {
+      return null
+    }
     // 写入期间若有其它修改，以存储中的最新数据为准
-    set({ activities: mergeActivities(get().activities, result.changed).activities })
+    set({ activities: mergeActivities(get().activities, changed).activities })
     return { added: result.added, updated: result.updated }
   },
 }))

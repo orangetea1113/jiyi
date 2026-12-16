@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, Rate } from 'antd-mobile'
 import { useActivityStore } from '../store/useActivityStore'
 import { useBack } from '../hooks/useBack'
+import { usePhotoUrls } from '../hooks/usePhotoUrls'
+import { getPhotoUrl } from '../store/photos'
 import { formatDate } from '../utils/date'
 import { availableYears, buildYearReview, defaultReviewYear } from '../utils/yearReview'
 import PageNavBar from '../components/PageNavBar'
@@ -37,6 +39,9 @@ export default function ReviewPage() {
     setGenerating(true)
     try {
       const content = posterContent(review)
+      // 照片引用 → 可绘制的 URL（照片库中已不存在的跳过）
+      const photoUrls = await Promise.all(content.photos.map((ref) => getPhotoUrl(ref, 'full')))
+      content.photos = photoUrls.filter((url): url is string => Boolean(url))
       const blob = await renderPoster(content).catch((err: unknown) => {
         // 个别浏览器（老版 Safari）画过 SVG 图片后画布被标记为不可导出：去掉照片再生成一次
         if (err instanceof DOMException && err.name === 'SecurityError') return renderPoster({ ...content, photos: [] })
@@ -59,6 +64,10 @@ export default function ReviewPage() {
   const busiest = review.busiestMonths.map((m) => `${m + 1}月`).join('、')
   const maxTypeCount = review.types[0]?.count ?? 1
   const weekendPct = Math.round(review.weekendShare * 100)
+  const photoWallUrls = usePhotoUrls(
+    review.photos.map((p) => p.src),
+    'thumb',
+  )
 
   return (
     <div className="page page-review">
@@ -195,12 +204,12 @@ export default function ReviewPage() {
           {review.photos.length > 0 && (
             <ReviewCard title="照片墙">
               <div className="review-photos">
-                {review.photos.map((p) => (
+                {review.photos.map((p, i) => (
                   <button
                     type="button"
                     key={p.activityId}
                     className="review-photos__item"
-                    style={{ backgroundImage: `url("${p.src}")` }}
+                    style={photoWallUrls[i] ? { backgroundImage: `url("${photoWallUrls[i]}")` } : undefined}
                     aria-label={p.title}
                     onClick={() => navigate(`/activities/${p.activityId}`)}
                   />

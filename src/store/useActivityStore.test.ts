@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { MOCK_ACTIVITIES } from '../data/mockData'
 import { makeActivity } from '../test/factories'
-import type { ActivityFormData } from '../types'
+import type { ActivityFormData, PhotoRecord } from '../types'
 
 // 轻提示依赖 antd-mobile（需要 DOM），这里换成可断言的假实现
 vi.mock('../utils/toast', () => ({
@@ -175,6 +175,78 @@ describe('示例数据与导入', () => {
 
     const reopened = await launch()
     expect(ids(reopened.state().activities)).toEqual(ids(incoming))
+  })
+})
+
+describe('照片', () => {
+  const JPEG = 'data:image/jpeg;base64,AQID'
+  const photo = (id: string): PhotoRecord => ({
+    id,
+    blob: new Blob([new Uint8Array([1, 2, 3])], { type: 'image/jpeg' }),
+    thumb: null,
+    createdAt: Date.now(),
+  })
+
+  it('删除记录时删除其照片；编辑时移除的照片也删除', async () => {
+    const { state, db } = await launch()
+    await Promise.all(['p1', 'p2', 'p3'].map((id) => db.putPhoto(photo(id))))
+    const a = (await state().addActivity(formData({ photos: ['p1', 'p2'] })))!
+    const b = (await state().addActivity(formData({ photos: ['p3'] })))!
+
+    expect(await state().updateActivity(a, { photos: ['p2'] })).toBe(true)
+    expect(await db.getPhoto('p1')).toBeUndefined()
+    expect(await db.getPhoto('p2')).toBeDefined()
+
+    expect(await state().deleteActivity(b)).toBe(true)
+    expect(await db.getPhoto('p3')).toBeUndefined()
+    expect(await db.getPhoto('p2')).toBeDefined()
+  })
+
+  it('合并导入：内联照片转存到照片库；重复导入同一份备份不产生多余照片', async () => {
+    const { state, db } = await launch()
+    const backup = makeActivity({ photos: [JPEG] })
+
+    await state().importActivities([backup], 'merge')
+    const imported = state().activities.find((a) => a.id === backup.id)!
+    expect(imported.photos).toHaveLength(1)
+    expect(imported.photos[0]).not.toBe(JPEG)
+    expect((await db.getPhoto(imported.photos[0]))?.blob.type).toBe('image/jpeg')
+
+    const putSpy = vi.spyOn(IDBObjectStore.prototype, 'put')
+    expect(await state().importActivities([backup], 'merge')).toEqual({ added: 0, updated: 0 })
+    expect(putSpy).not.toHaveBeenCalled()
+
+    // 备份中的新版本：替换记录，旧照片删除
+    putSpy.mockRestore()
+    await state().importActivities([{ ...backup, updatedAt: backup.updatedAt + 1 }], 'merge')
+    const updated = state().activities.find((a) => a.id === backup.id)!
+    expect(updated.photos[0]).not.toBe(imported.photos[0])
+    expect(await db.getPhoto(imported.photos[0])).toBeUndefined()
+    expect(await db.getPhoto(updated.photos[0])).toBeDefined()
+
+    const reopened = await launch()
+    expect(reopened.state().activities.find((a) => a.id === backup.id)).toEqual(updated)
+  })
+
+  it('覆盖导入：删除原有记录的照片，转存备份中的照片', async () => {
+    const { state, db } = await launch()
+    await db.putPhoto(photo('old'))
+    await state().addActivity(formData({ photos: ['old'] }))
+
+    await state().importActivities([makeActivity({ photos: [JPEG] })], 'replace')
+    expect(await db.getPhoto('old')).toBeUndefined()
+    const [only] = state().activities
+    expect(await db.getPhoto(only.photos[0])).toBeDefined()
+  })
+
+  it('迁移旧版 localStorage 数据时转存内联照片', async () => {
+    const legacy = [makeActivity({ id: 'old-1', photos: [JPEG] })]
+    localStorage.setItem('ji-yi-store', JSON.stringify({ state: { activities: legacy }, version: 2 }))
+
+    const { state, db } = await launch()
+    const [migrated] = state().activities
+    expect(migrated.photos[0]).not.toBe(JPEG)
+    expect(await db.getPhoto(migrated.photos[0])).toBeDefined()
   })
 })
 

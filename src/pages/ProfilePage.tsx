@@ -9,13 +9,22 @@ import { confirmDanger } from '../utils/dialog'
 import { toast } from '../utils/toast'
 import { isDemoActivity } from '../data/mockData'
 import { FEEDBACK_URL } from '../constants/app'
+import { inlinePhotos } from '../store/photos'
 import type { Activity } from '../types'
 
-/** 导出为 JSON 文件下载（不含示例记录） */
-function exportJson(all: Activity[]) {
-  const activities = all.filter((a) => !isDemoActivity(a))
-  if (activities.length === 0) {
+/** 导出为 JSON 文件下载（不含示例记录；照片内联为 dataURL，文件自成一体） */
+async function exportJson(all: Activity[]) {
+  const own = all.filter((a) => !isDemoActivity(a))
+  if (own.length === 0) {
     toast.info('还没有自己的记录可以导出')
+    return
+  }
+  let activities: Activity[]
+  try {
+    activities = await inlinePhotos(own)
+  } catch (err) {
+    console.error('[export] 读取照片失败', err)
+    toast.fail('读取照片失败，请重试')
     return
   }
   const blob = new Blob([JSON.stringify(activities, null, 2)], { type: 'application/json' })
@@ -182,7 +191,7 @@ export default function ProfilePage() {
       {/* 设置 */}
       <div className="section-title">──── 设置 ────</div>
       <List mode="card" className="profile-list">
-        <List.Item extra="JSON 格式" onClick={() => exportJson(activities)}>
+        <List.Item extra="JSON 格式" onClick={() => void exportJson(activities)}>
           📤 数据导出
         </List.Item>
         <List.Item extra="从备份恢复" onClick={() => fileInputRef.current?.click()}>

@@ -9,6 +9,7 @@ import { confirmDelete } from '../utils/dialog'
 import { useActivityStore } from '../store/useActivityStore'
 import type { PinyinMatcher, SearchSnippet } from '../utils/search'
 import Highlight from './Highlight'
+import { usePhotoUrl } from '../hooks/usePhotoUrls'
 
 interface ActivityCardProps {
   activity: Activity
@@ -34,7 +35,8 @@ function ActivityCard({ activity, showDate = true, keywords, snippet, pinyin }: 
   const navigate = useNavigate()
   const deleteActivity = useActivityStore((s) => s.deleteActivity)
   const typeCfg = getTypeConfig(activity.type)
-  const thumb = activity.photos[0]
+  const hasPhoto = activity.photos.length > 0
+  const thumb = usePhotoUrl(activity.photos[0], 'thumb')
 
   const handleDelete = async () => {
     if (!(await confirmDelete())) return
@@ -53,7 +55,7 @@ function ActivityCard({ activity, showDate = true, keywords, snippet, pinyin }: 
               : undefined
           }
         >
-          {!thumb && typeCfg.icon}
+          {!hasPhoto && typeCfg.icon}
         </div>
         <div className="record-card__body">
           <div className="record-card__title">

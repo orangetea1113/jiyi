@@ -17,10 +17,13 @@ import { useActivity, useActivityStore } from '../store/useActivityStore'
 import { getTypeConfig, isActivityType } from '../constants/activityTypes'
 import { formatDateTime, formatRelative } from '../utils/date'
 import { clearDraft, loadDraft, saveDraft } from '../utils/draft'
-import { compressImage } from '../utils/image'
 import { toast } from '../utils/toast'
 import { confirmDanger } from '../utils/dialog'
 import { useBack } from '../hooks/useBack'
+import { usePhotoUrls } from '../hooks/usePhotoUrls'
+import { addPhoto, peekPhotoUrl } from '../store/photos'
+import { isQuotaError } from '../store/db'
+import { isStoredPhoto } from '../utils/photoRef'
 import LocationSearchField from '../components/LocationSearchField'
 import NotFoundView from '../components/NotFoundView'
 import { AMAP_CONFIGURED, type AmapPoi } from '../services/amap'
@@ -99,19 +102,24 @@ const normalize = (form: ActivityFormData): ActivityFormData => ({
   note: form.note.trim(),
 })
 
-const toPhotoUrls = (items: ImageUploadItem[]) =>
-  items.map((p) => p.url).filter((url): url is string => Boolean(url))
-
 const isSameForm = (a: ActivityFormData, b: ActivityFormData) =>
   (Object.keys(a) as (keyof ActivityFormData)[]).every((k) =>
     k === 'photos' ? a.photos.join('\n') === b.photos.join('\n') : a[k] === b[k],
   )
 
+/** 压缩并存入照片库；extra 保存照片引用（id），url / thumbnailUrl 仅用于显示 */
 async function uploadPhoto(file: File): Promise<ImageUploadItem> {
   try {
-    return { url: await compressImage(file) }
+    const { id, url } = await addPhoto(file)
+    return { key: id, url, thumbnailUrl: peekPhotoUrl(id, 'thumb'), extra: id }
   } catch (err) {
-    toast.fail(err instanceof Error ? err.message : '图片处理失败')
+    toast.fail(
+      isQuotaError(err)
+        ? '存储空间不足，照片未能保存'
+        : err instanceof Error
+          ? err.message
+          : '图片处理失败',
+    )
     throw err
   }
 }
@@ -126,9 +134,19 @@ function ActivityForm({ existing, type }: { existing?: Activity; type: ActivityT
   // 初始快照：用于脏检测（只在挂载时计算一次）
   const [initial] = useState(() => toFormData(existing, type))
   const [form, setForm] = useState(initial)
-  const [photoItems, setPhotoItems] = useState<ImageUploadItem[]>(() =>
-    initial.photos.map((url, i) => ({ url, key: `init-${i}` })),
-  )
+  // 照片引用（照片库 id 或内联 URL），显示用的 URL 异步读取
+  const [photoRefs, setPhotoRefs] = useState(initial.photos)
+  const photoUrls = usePhotoUrls(photoRefs, 'full')
+  const thumbUrls = usePhotoUrls(photoRefs, 'thumb')
+  const photoItems: ImageUploadItem[] = photoRefs.map((ref, i) => ({
+    // 示例数据的内联图片可能重复，用位置区分
+    key: isStoredPhoto(ref) ? ref : `inline-${i}`,
+    url: photoUrls[i] ?? '',
+    thumbnailUrl: thumbUrls[i],
+    extra: ref,
+  }))
+  const handlePhotosChange = (items: ImageUploadItem[]) =>
+    setPhotoRefs(items.map((it) => it.extra as string).filter(Boolean))
 
   const typeCfg = getTypeConfig(form.type)
 
@@ -139,7 +157,7 @@ function ActivityForm({ existing, type }: { existing?: Activity; type: ActivityT
   const setField = <K extends keyof ActivityFormData>(key: K, value: ActivityFormData[K]) =>
     setForm((f) => ({ ...f, [key]: value }))
 
-  const current = normalize({ ...form, photos: toPhotoUrls(photoItems) })
+  const current = normalize({ ...form, photos: photoRefs })
   const isDirty = !isSameForm(current, normalize(initial))
 
   // ── 草稿（仅新建）：见 utils/draft ──
@@ -166,7 +184,7 @@ function ActivityForm({ existing, type }: { existing?: Activity; type: ActivityT
         })
         if (restore) {
           setForm(draft.data)
-          setPhotoItems(draft.data.photos.map((url, i) => ({ url, key: `draft-${i}` })))
+          setPhotoRefs(draft.data.photos)
         } else {
           await clearDraft()
         }
@@ -189,8 +207,8 @@ function ActivityForm({ existing, type }: { existing?: Activity; type: ActivityT
       if (!finishedRef.current) void saveDraft(current)
     }, 800)
     return () => clearTimeout(timer)
-    // current 每次渲染都是新对象，依赖其来源 form / photoItems 即可
-  }, [isEdit, draftChecked, isDirty, form, photoItems])
+    // current 每次渲染都是新对象，依赖其来源 form / photoRefs 即可
+  }, [isEdit, draftChecked, isDirty, form, photoRefs])
 
   // 切到后台（去选照片、切换应用）或离开页面（如系统返回手势）时立即写入，不等防抖
   useEffect(() => {
@@ -378,7 +396,7 @@ function ActivityForm({ existing, type }: { existing?: Activity; type: ActivityT
           <ImageUploader
             className="form-uploader"
             value={photoItems}
-            onChange={setPhotoItems}
+            onChange={handlePhotosChange}
             upload={uploadPhoto}
             maxCount={MAX_PHOTOS}
             multiple

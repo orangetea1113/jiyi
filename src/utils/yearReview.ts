@@ -54,6 +54,7 @@ export interface YearReview {
   /** 今年第一次去的省份（往年没去过），按今年场数从多到少 */
   newProvinces: { name: string; count: number }[]
   /** 照片墙：每条记录取第一张，按时间倒序，最多 9 张 */
+  /** 照片墙：src 为照片引用（见 utils/photoRef），显示时再解析为 URL */
   photos: { activityId: string; src: string; title: string }[]
 }
 
