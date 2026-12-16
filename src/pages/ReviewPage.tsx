@@ -57,7 +57,6 @@ export default function ReviewPage() {
   }
 
   const busiest = review.busiestMonths.map((m) => `${m + 1}月`).join('、')
-  const busiestCount = review.busiestMonths.length ? review.monthly[review.busiestMonths[0]] : 0
   const maxTypeCount = review.types[0]?.count ?? 1
   const weekendPct = Math.round(review.weekendShare * 100)
 
@@ -109,7 +108,7 @@ export default function ReviewPage() {
             <MonthlyChart values={review.monthly} highlight={review.busiestMonths} />
             <p className="review-card__caption">
               最忙的是 {busiest}
-              {review.busiestMonths.length > 1 ? '，各' : '，共'} {busiestCount} 场
+              {review.busiestMonths.length > 1 ? '，各' : '，共'} {review.busiestCount} 场
             </p>
           </ReviewCard>
 

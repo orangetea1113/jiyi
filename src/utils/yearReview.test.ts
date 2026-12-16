@@ -52,11 +52,13 @@ describe('buildYearReview', () => {
   it('builds the monthly distribution and busiest month', () => {
     expect(r.monthly).toEqual([2, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0])
     expect(r.busiestMonths).toEqual([7])
+    expect(r.busiestCount).toBe(3)
   })
 
   it('reports ties for busiest month', () => {
     const tie = buildYearReview([makeActivity({ startTime: at(2026, 3, 1) }), makeActivity({ startTime: at(2026, 9, 1) })], 2026)
     expect(tie.busiestMonths).toEqual([2, 8])
+    expect(tie.busiestCount).toBe(1)
   })
 
   it('ranks types by count, keeping built-in order for ties', () => {
@@ -112,6 +114,6 @@ describe('buildYearReview', () => {
 
   it('returns an empty review for a year without records', () => {
     const empty = buildYearReview(list, 2020)
-    expect(empty).toMatchObject({ total: 0, cities: 0, provinces: 0, places: 0, busiestMonths: [], types: [], topPlace: null, topRated: [], first: null, last: null, weekendShare: 0, newProvinces: [], photos: [] })
+    expect(empty).toMatchObject({ total: 0, cities: 0, provinces: 0, places: 0, busiestMonths: [], busiestCount: 0, types: [], topPlace: null, topRated: [], first: null, last: null, weekendShare: 0, newProvinces: [], photos: [] })
   })
 })

@@ -39,6 +39,8 @@ export interface YearReview {
   monthly: number[]
   /** 场数最多的月份（0-indexed，可能并列）；全年无记录时为空 */
   busiestMonths: number[]
+  /** 最忙月份的场数（并列时为每个月各自的场数）；全年无记录时为 0 */
+  busiestCount: number
   /** 有记录的类型，按场数从多到少（同数按内置类型顺序） */
   types: (ActivityTypeConfig & { count: number })[]
   /** 去过不止一次的地点里次数最多的（并列取最近去的）；没有重复去过的地点时为 null */
@@ -126,6 +128,7 @@ export function buildYearReview(all: readonly Activity[], year: number): YearRev
     places: places.size,
     monthly,
     busiestMonths,
+    busiestCount: maxMonth,
     types,
     topPlace,
     topRated,

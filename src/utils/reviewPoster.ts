@@ -35,7 +35,6 @@ export function posterContent(r: YearReview): PosterContent {
     highlights.push({ icon: '📆', label: '周末出门', text: `${Math.round(r.weekendShare * 100)}% 的活动在周末` })
   }
 
-  const busiestCount = r.busiestMonths.length ? r.monthly[r.busiestMonths[0]] : 0
   return {
     year: r.year,
     total: r.total,
@@ -47,7 +46,7 @@ export function posterContent(r: YearReview): PosterContent {
     monthly: r.monthly,
     busiestMonths: r.busiestMonths,
     monthlyCaption: r.busiestMonths.length
-      ? `最忙 ${r.busiestMonths.map((m) => `${m + 1}月`).join('、')} · ${busiestCount} 场`
+      ? `最忙 ${r.busiestMonths.map((m) => `${m + 1}月`).join('、')} · ${r.busiestCount} 场`
       : '',
     topTypes: r.types.slice(0, 3).map((t) => ({ icon: t.icon, label: t.label, count: t.count })),
     highlights: highlights.slice(0, 3),
