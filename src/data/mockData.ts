@@ -13,17 +13,9 @@ const IMG = (emoji: string) =>
     `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#f2f3f5"/><text x="40" y="48" font-size="36" text-anchor="middle">${emoji}</text></svg>`,
   )}`
 
-/** 生成 2026-08 时间戳 */
-const at = (day: number, hour = 19, min = 0) => {
-  const d = new Date(2026, 7, day, hour, min, 0, 0) // 月份从 0 开始，7 = 8月
-  return d.getTime()
-}
-
-/** 生成任意月份时间戳（month 为 1-based） */
-const atDate = (month: number, day: number, hour = 19, min = 0) => {
-  const d = new Date(2026, month - 1, day, hour, min, 0, 0)
-  return d.getTime()
-}
+/** 生成 2026 年的时间戳（month 为 1-based） */
+const atDate = (month: number, day: number, hour = 19, min = 0) =>
+  new Date(2026, month - 1, day, hour, min).getTime()
 
 /** Mock 活动数据
  * 覆盖多个省市（上海/北京/成都/杭州/西安/广州），用于演示足迹地图的
@@ -34,7 +26,7 @@ export const MOCK_ACTIVITIES: Activity[] = [
     id: 'mock-001',
     title: '《不眠之夜》沉浸式剧场',
     type: 'performance',
-    startTime: at(18, 19, 30),
+    startTime: atDate(8, 18, 19, 30),
     locationName: '上海麦金侬酒店',
     address: '静安区北京西路 1013 号',
     latitude: 31.2312,
@@ -44,14 +36,14 @@ export const MOCK_ACTIVITIES: Activity[] = [
     rating: 5,
     note: '太震撼了，演员就在身边走来走去，三楼的宴会场景美得让人窒息。值得二刷！',
     photos: [IMG('🎭'), IMG('🏨')],
-    createdAt: at(18, 22, 0),
-    updatedAt: at(18, 22, 0),
+    createdAt: atDate(8, 18, 22, 0),
+    updatedAt: atDate(8, 18, 22, 0),
   },
   {
     id: 'mock-002',
     title: '上海博物馆·古埃及特展',
     type: 'exhibition',
-    startTime: at(15, 14, 0),
+    startTime: atDate(8, 15, 14, 0),
     locationName: '上海博物馆',
     address: '黄浦区人民大道 201 号',
     latitude: 31.2304,
@@ -61,14 +53,14 @@ export const MOCK_ACTIVITIES: Activity[] = [
     rating: 5,
     note: '木乃伊真的太震撼了，不虚此行！人好多，但值得一看。',
     photos: [IMG('🖼️'), IMG('🏛️'), IMG('🏺')],
-    createdAt: at(15, 17, 0),
-    updatedAt: at(15, 17, 0),
+    createdAt: atDate(8, 15, 17, 0),
+    updatedAt: atDate(8, 15, 17, 0),
   },
   {
     id: 'mock-003',
     title: '迷雾古堡密室逃脱',
     type: 'escape_room',
-    startTime: at(14, 15, 0),
+    startTime: atDate(8, 14, 15, 0),
     locationName: '迷雾沉浸式密室',
     address: '徐汇区天钥桥路 333 号',
     latitude: 31.1932,
@@ -78,14 +70,14 @@ export const MOCK_ACTIVITIES: Activity[] = [
     rating: 4,
     note: '机关设计很巧妙，NPC演技在线，就是后半段有点赶。',
     photos: [IMG('🔐')],
-    createdAt: at(14, 18, 0),
-    updatedAt: at(14, 18, 0),
+    createdAt: atDate(8, 14, 18, 0),
+    updatedAt: atDate(8, 14, 18, 0),
   },
   {
     id: 'mock-004',
     title: '《年轮》剧本杀',
     type: 'script_kill',
-    startTime: at(20, 13, 0),
+    startTime: atDate(8, 20, 13, 0),
     locationName: '探案馆·旗舰店',
     address: '黄浦区南京东路 300 号',
     latitude: 31.2358,
@@ -95,14 +87,14 @@ export const MOCK_ACTIVITIES: Activity[] = [
     rating: 4,
     note: '剧情反转很精彩，DM控场很稳，四个小时意犹未尽。',
     photos: [IMG('📜')],
-    createdAt: at(20, 18, 0),
-    updatedAt: at(20, 18, 0),
+    createdAt: atDate(8, 20, 18, 0),
+    updatedAt: atDate(8, 20, 18, 0),
   },
   {
     id: 'mock-005',
     title: '外滩夜景漫步',
     type: 'sightseeing',
-    startTime: at(20, 20, 0),
+    startTime: atDate(8, 20, 20, 0),
     locationName: '外滩',
     address: '黄浦区中山东一路',
     latitude: 31.2397,
@@ -112,14 +104,14 @@ export const MOCK_ACTIVITIES: Activity[] = [
     rating: 5,
     note: '晚风很舒服，对岸灯火通明，随手一拍就是大片。',
     photos: [IMG('🌃'), IMG('🌉')],
-    createdAt: at(20, 22, 0),
-    updatedAt: at(20, 22, 0),
+    createdAt: atDate(8, 20, 22, 0),
+    updatedAt: atDate(8, 20, 22, 0),
   },
   {
     id: 'mock-006',
     title: 'teamLab 无界美术馆',
     type: 'exhibition',
-    startTime: at(24, 10, 0),
+    startTime: atDate(8, 24, 10, 0),
     locationName: 'teamLab 无界',
     address: '黄浦区蒙自路 818 号',
     latitude: 31.2147,
@@ -129,14 +121,14 @@ export const MOCK_ACTIVITIES: Activity[] = [
     rating: 5,
     note: '光影变幻无穷，每一个房间都是新世界，沉浸感满分。',
     photos: [IMG('✨'), IMG('🎨')],
-    createdAt: at(24, 14, 0),
-    updatedAt: at(24, 14, 0),
+    createdAt: atDate(8, 24, 14, 0),
+    updatedAt: atDate(8, 24, 14, 0),
   },
   {
     id: 'mock-007',
     title: '《歌剧魅影》音乐剧',
     type: 'performance',
-    startTime: at(24, 19, 30),
+    startTime: atDate(8, 24, 19, 30),
     locationName: '上海大剧院',
     address: '黄浦区人民大道 300 号',
     latitude: 31.2298,
@@ -146,14 +138,14 @@ export const MOCK_ACTIVITIES: Activity[] = [
     rating: 4,
     note: '魅影的高音太绝了，吊灯升起那一刻鸡皮疙瘩都起来了。',
     photos: [IMG('🎭'), IMG('🎭')],
-    createdAt: at(24, 23, 0),
-    updatedAt: at(24, 23, 0),
+    createdAt: atDate(8, 24, 23, 0),
+    updatedAt: atDate(8, 24, 23, 0),
   },
   {
     id: 'mock-008',
     title: '豫园·国风灯会',
     type: 'sightseeing',
-    startTime: at(10, 18, 0),
+    startTime: atDate(8, 10, 18, 0),
     locationName: '豫园',
     address: '黄浦区安仁街 218 号',
     latitude: 31.2272,
@@ -163,14 +155,14 @@ export const MOCK_ACTIVITIES: Activity[] = [
     rating: 3,
     note: '灯会很漂亮但人太多，挤得有点累。',
     photos: [IMG('🏮')],
-    createdAt: at(10, 21, 0),
-    updatedAt: at(10, 21, 0),
+    createdAt: atDate(8, 10, 21, 0),
+    updatedAt: atDate(8, 10, 21, 0),
   },
   {
     id: 'mock-009',
     title: '《猩红将至》剧本杀',
     type: 'script_kill',
-    startTime: at(8, 14, 0),
+    startTime: atDate(8, 8, 14, 0),
     locationName: '迷雾推理馆',
     address: '浦东新区世纪大道 100 号',
     latitude: 31.2314,
@@ -180,14 +172,14 @@ export const MOCK_ACTIVITIES: Activity[] = [
     rating: 3,
     note: '推理逻辑还不错，但有些线索有点硬凑。',
     photos: [],
-    createdAt: at(8, 18, 0),
-    updatedAt: at(8, 18, 0),
+    createdAt: atDate(8, 8, 18, 0),
+    updatedAt: atDate(8, 8, 18, 0),
   },
   {
     id: 'mock-010',
     title: '西岸美术馆·蓬皮杜展',
     type: 'exhibition',
-    startTime: at(5, 13, 0),
+    startTime: atDate(8, 5, 13, 0),
     locationName: '西岸美术馆',
     address: '徐汇区龙腾大道 2600 号',
     latitude: 31.1872,
@@ -197,8 +189,8 @@ export const MOCK_ACTIVITIES: Activity[] = [
     rating: 4,
     note: '蓬皮杜中心的藏品果然名不虚传，建筑本身也是艺术品。',
     photos: [IMG('🖼️')],
-    createdAt: at(5, 16, 0),
-    updatedAt: at(5, 16, 0),
+    createdAt: atDate(8, 5, 16, 0),
+    updatedAt: atDate(8, 5, 16, 0),
   },
   {
     id: 'mock-011',

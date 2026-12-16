@@ -44,7 +44,7 @@ function pinyinRange(pinyin: PinyinMatcher | null | undefined, text: string, key
 }
 
 /** 归一化：全角转半角 + 小写 */
-export const normalizeText = (s: string) => s.normalize('NFKC').toLowerCase()
+const normalizeText = (s: string) => s.normalize('NFKC').toLowerCase()
 
 /** 拆分关键词：按空白分隔，去空、去重 */
 export function parseKeywords(query: string): string[] {

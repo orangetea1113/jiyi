@@ -11,7 +11,7 @@ import type { Topology, GeometryCollection } from 'topojson-specification'
  *
  * ⚠️ 不要对边界做 mapshaper -simplify：按比例简化会删掉小多边形——南海诸岛、沿海岛屿
  *    以及九段线的部分线段都会丢失（keep-shapes 只保证每个要素保留最大的一块）。
- *    china.topo.test.ts 会校验生成结果与源数据的多边形数量一致。
+ *    chinaMap.test.ts 会校验生成结果与源数据的多边形数量一致。
  * 其中 adcode 为 `100000_JD` 的要素是南海九段线，必须保留。
  */
 export type ProvinceFeature = Feature<Polygon | MultiPolygon, { name: string; adcode: number | string }>

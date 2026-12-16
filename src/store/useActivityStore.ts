@@ -94,8 +94,6 @@ export const useActivityStore = create<ActivityStore>()((set, get) => ({
 
   init: () => {
     initPromise ??= (async () => {
-      // 尽量申请持久化存储，降低浏览器在空间紧张时自动清理数据的概率
-      void navigator.storage?.persist?.().catch(() => {})
       try {
         set({ activities: await loadInitial(), status: 'ready' })
       } catch (err) {

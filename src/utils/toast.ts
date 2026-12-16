@@ -14,5 +14,4 @@ export const toast = {
   info: (message: string, duration = 2000) => show(message, undefined, duration),
   success: (message: string, duration = 1500) => show(message, 'success', duration),
   fail: (message: string, duration = 2000) => show(message, 'fail', duration),
-  clear: () => Toast.clear(),
 }

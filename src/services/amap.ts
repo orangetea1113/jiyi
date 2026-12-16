@@ -3,7 +3,7 @@
  *
  * 职责边界（混合架构）：
  * - 录入阶段：本模块负责「地名 → 结构化地点」（名称 + GCJ-02 坐标 + 省市区）
- * - 展示阶段：由 ECharts 渲染抽象地图，不加载高德地图 SDK
+ * - 展示阶段：由 d3-geo 绘制 SVG 地图（components/FootprintMap），不加载高德地图 SDK
  *
  * Key 配置：项目根目录 .env.local 中设置
  *   VITE_AMAP_KEY=你的Key

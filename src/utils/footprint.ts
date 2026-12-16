@@ -58,8 +58,7 @@ export const countCities = (activities: Activity[]) =>
   new Set(activities.map((a) => a.city).filter(Boolean)).size
 
 /** 热力色阶：浅粉 → 品牌红 */
-export const HEAT_COLORS = ['#fcebeb', '#f7c1c1', PRIMARY_COLOR]
-const heatScale = piecewise(interpolateRgb, HEAT_COLORS)
+const heatScale = piecewise(interpolateRgb, ['#fcebeb', '#f7c1c1', PRIMARY_COLOR])
 
 /**
  * 省份热力填充色：0 次返回 null（使用底图颜色）。

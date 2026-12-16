@@ -23,7 +23,7 @@ export interface Activity {
   city: string | null
   rating: number // 0 表示未评分，1-5 为有效评分
   note: string
-  photos: string[] // 图片 URL 数组（MVP 阶段用占位图）
+  photos: string[] // 照片 dataURL 数组（上传时压缩为 JPEG，见 utils/image）
   createdAt: number
   updatedAt: number
 }
