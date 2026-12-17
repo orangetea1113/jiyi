@@ -14,7 +14,3 @@ export function confirmDanger(options: {
     cancelText: options.cancelText ?? '取消',
   })
 }
-
-/** 删除记录的统一确认框 */
-export const confirmDelete = () =>
-  confirmDanger({ title: '确定删除？', message: '此操作不可恢复', confirmText: '删除' })

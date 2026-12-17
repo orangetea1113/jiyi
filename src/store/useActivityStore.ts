@@ -29,8 +29,15 @@ interface ActivityStore {
   addActivity: (data: ActivityFormData) => Promise<string | null>
   /** 更新记录；写入失败或记录不存在返回 false */
   updateActivity: (id: string, data: Partial<ActivityFormData>) => Promise<boolean>
-  /** 删除记录；写入失败返回 false */
-  deleteActivity: (id: string) => Promise<boolean>
+  /**
+   * 删除记录，返回被删除的记录（用于撤销）；写入失败或记录不存在返回 null。
+   * 照片暂不删除：撤销时要原样恢复，撤销期限过后再调用 purgeDeletedPhotos。
+   */
+  deleteActivity: (id: string) => Promise<Activity | null>
+  /** 撤销删除：把记录原样写回；写入失败返回 false */
+  restoreActivity: (activity: Activity) => Promise<boolean>
+  /** 撤销期限已过：删除这条记录的照片（记录已被恢复或照片仍被引用时保留） */
+  purgeDeletedPhotos: (activity: Activity) => Promise<void>
   /** 清除全部示例记录；写入失败返回 false */
   clearDemoData: () => Promise<boolean>
   /**
@@ -137,10 +144,31 @@ export const useActivityStore = create<ActivityStore>()((set, get) => ({
   },
 
   deleteActivity: async (id) => {
-    const removePhotos = storedPhotoIds(get().activities.filter((a) => a.id === id))
-    if (!(await write(() => saveActivities({ remove: [id], removePhotos }), removePhotos))) return false
+    const removed = get().activities.find((a) => a.id === id)
+    if (!removed) return null
+    if (!(await write(() => saveActivities({ remove: [id] })))) return null
     set((s) => ({ activities: s.activities.filter((a) => a.id !== id) }))
+    return removed
+  },
+
+  restoreActivity: async (activity) => {
+    if (!(await write(() => saveActivities({ put: [activity] })))) return false
+    set((s) => ({ activities: [activity, ...s.activities.filter((a) => a.id !== activity.id)] }))
     return true
+  },
+
+  purgeDeletedPhotos: async (activity) => {
+    const { activities } = get()
+    if (activities.some((a) => a.id === activity.id)) return
+    const removePhotos = without(storedPhotoIds([activity]), storedPhotoIds(activities))
+    if (removePhotos.length === 0) return
+    try {
+      await saveActivities({ removePhotos })
+      forgetPhotos(removePhotos)
+    } catch (err) {
+      // 不打扰用户：没删掉的照片不再被引用，下次启动时会被清理
+      console.warn('[store] 删除照片失败', err)
+    }
   },
 
   clearDemoData: async () => {

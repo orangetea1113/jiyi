@@ -1,10 +1,9 @@
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button, Image, ImageViewer, Rate, Swiper, Tag } from 'antd-mobile'
-import { toast } from '../utils/toast'
-import { useActivity, useActivityStore } from '../store/useActivityStore'
+import { useActivity } from '../store/useActivityStore'
+import { deleteWithUndo } from '../store/deleteWithUndo'
 import { getTypeConfig } from '../constants/activityTypes'
 import { formatDateTime } from '../utils/date'
-import { confirmDelete } from '../utils/dialog'
 import { useBack } from '../hooks/useBack'
 import NotFoundView from '../components/NotFoundView'
 import PageNavBar from '../components/PageNavBar'
@@ -15,26 +14,23 @@ import { usePhotoUrls } from '../hooks/usePhotoUrls'
  * - NavBar：返回 + 编辑
  * - 照片轮播（左右滑动，点击全屏预览当前图）
  * - 类型标签 + 标题 + 时间 + 地点 + 评分 + 感受
- * - 删除（二次确认）
+ * - 删除（底部提示条可撤销）
  */
 export default function ActivityDetailPage() {
   const navigate = useNavigate()
   const back = useBack()
   const { id } = useParams()
   const activity = useActivity(id)
-  const deleteActivity = useActivityStore((s) => s.deleteActivity)
   const photos = usePhotoUrls(activity?.photos ?? [], 'full').map((url) => url ?? '')
 
   if (!activity) return <NotFoundView title="记录详情" />
 
   const typeCfg = getTypeConfig(activity.type)
 
-  const handleDelete = async () => {
-    if (!(await confirmDelete())) return
-    // 先离开页面再删除，避免删除后瞬间渲染出「记录不存在」
+  const handleDelete = () => {
+    // 先离开页面再删除，避免删除后瞬间渲染出「记录不存在」；写入失败时 store 已提示，记录仍在
     navigate('/', { replace: true })
-    // 写入失败时 store 已提示，记录仍在
-    if (await deleteActivity(activity.id)) toast.success('已删除', 1200)
+    void deleteWithUndo(activity.id)
   }
 
   return (

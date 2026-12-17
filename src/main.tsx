@@ -4,6 +4,7 @@ import { unstableSetRender } from 'antd-mobile'
 import './index.css'
 import App from './App.tsx'
 import UpdatePrompt from './components/UpdatePrompt'
+import UndoBar from './components/UndoBar'
 import { useActivityStore } from './store/useActivityStore'
 import { cleanupOrphanPhotos } from './store/photos'
 import { loadDraft } from './utils/draft'
@@ -52,5 +53,6 @@ createRoot(document.getElementById('root')!).render(
     <App />
     {/* 放在 App 外：数据加载失败的错误页也能收到新版本（可能正是修复） */}
     <UpdatePrompt />
+    <UndoBar />
   </StrictMode>,
 )

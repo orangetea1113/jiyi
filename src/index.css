@@ -1212,8 +1212,61 @@ h1, h2, h3 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .update-prompt {
+  .update-prompt,
+  .undo-bar {
     animation: none;
+  }
+}
+
+/* ---------- 撤销提示条（删除后显示，位于底部导航之上） ---------- */
+.undo-bar {
+  position: fixed;
+  bottom: calc(64px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1100;
+  width: calc(100% - 24px);
+  max-width: 616px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px 10px 16px;
+  border-radius: 10px;
+  color: #fff;
+  background: rgba(50, 50, 51, 0.94);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
+  font-size: 14px;
+  animation: undo-bar-in 0.2s ease-out;
+}
+
+.undo-bar__text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.undo-bar__action {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--jiyi-primary-light);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.undo-bar__action:active {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+@keyframes undo-bar-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
   }
 }
 

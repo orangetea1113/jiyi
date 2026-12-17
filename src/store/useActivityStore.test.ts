@@ -84,7 +84,7 @@ describe('增删改', () => {
     let reopened = await launch()
     expect(reopened.state().activities.find((a) => a.id === id)).toMatchObject({ title: '改过的', rating: 2 })
 
-    expect(await reopened.state().deleteActivity(id)).toBe(true)
+    expect(await reopened.state().deleteActivity(id)).toMatchObject({ id, title: '改过的' })
     reopened = await launch()
     expect(reopened.state().activities.some((a) => a.id === id)).toBe(false)
   })
@@ -131,7 +131,7 @@ describe('写入失败', () => {
     vi.spyOn(IDBObjectStore.prototype, 'delete').mockImplementation(() => {
       throw new Error('boom')
     })
-    expect(await state().deleteActivity(state().activities[0].id)).toBe(false)
+    expect(await state().deleteActivity(state().activities[0].id)).toBeNull()
     expect(toast.fail).toHaveBeenCalledWith('保存失败，请重试', 3000)
   })
 })
@@ -187,7 +187,7 @@ describe('照片', () => {
     createdAt: Date.now(),
   })
 
-  it('删除记录时删除其照片；编辑时移除的照片也删除', async () => {
+  it('编辑时移除的照片删除；删除记录时照片保留到撤销期限过后', async () => {
     const { state, db } = await launch()
     await Promise.all(['p1', 'p2', 'p3'].map((id) => db.putPhoto(photo(id))))
     const a = (await state().addActivity(formData({ photos: ['p1', 'p2'] })))!
@@ -197,9 +197,36 @@ describe('照片', () => {
     expect(await db.getPhoto('p1')).toBeUndefined()
     expect(await db.getPhoto('p2')).toBeDefined()
 
-    expect(await state().deleteActivity(b)).toBe(true)
+    const removed = (await state().deleteActivity(b))!
+    expect(await db.getPhoto('p3')).toBeDefined()
+    await state().purgeDeletedPhotos(removed)
     expect(await db.getPhoto('p3')).toBeUndefined()
     expect(await db.getPhoto('p2')).toBeDefined()
+  })
+
+  it('撤销删除：记录原样恢复，照片不会被删除', async () => {
+    const { state, db } = await launch()
+    await db.putPhoto(photo('p1'))
+    const id = (await state().addActivity(formData({ photos: ['p1'] })))!
+    const original = state().activities.find((a) => a.id === id)!
+
+    const removed = (await state().deleteActivity(id))!
+    expect(removed).toEqual(original)
+    expect(state().activities.some((a) => a.id === id)).toBe(false)
+
+    expect(await state().restoreActivity(removed)).toBe(true)
+    expect(state().activities.find((a) => a.id === id)).toEqual(original)
+    // 已恢复的记录：撤销期限的照片清理不生效
+    await state().purgeDeletedPhotos(removed)
+    expect(await db.getPhoto('p1')).toBeDefined()
+
+    const reopened = await launch()
+    expect(reopened.state().activities.find((a) => a.id === id)).toEqual(original)
+  })
+
+  it('删除不存在的记录返回 null', async () => {
+    const { state } = await launch()
+    expect(await state().deleteActivity('missing')).toBeNull()
   })
 
   it('合并导入：内联照片转存到照片库；重复导入同一份备份不产生多余照片', async () => {
