@@ -1,44 +1,15 @@
 import { useMemo, useRef, useState, type ChangeEvent, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ActionSheet, List, ProgressBar, Tag } from 'antd-mobile'
+import { ActionSheet, Button, List, ProgressBar, Tag } from 'antd-mobile'
 import { useActivityStore } from '../store/useActivityStore'
 import { ACTIVITY_TYPES } from '../constants/activityTypes'
-import { formatDateForFile } from '../utils/date'
 import { parseBackup, type ImportMode, type ParsedBackup } from '../utils/backup'
 import { confirmDanger } from '../utils/dialog'
 import { toast } from '../utils/toast'
-import { isDemoActivity } from '../data/mockData'
 import { FEEDBACK_URL } from '../constants/app'
-import { inlinePhotos } from '../store/photos'
-import type { Activity } from '../types'
-
-/** 导出为 JSON 文件下载（不含示例记录；照片内联为 dataURL，文件自成一体） */
-async function exportJson(all: Activity[]) {
-  const own = all.filter((a) => !isDemoActivity(a))
-  if (own.length === 0) {
-    toast.info('还没有自己的记录可以导出')
-    return
-  }
-  let activities: Activity[]
-  try {
-    activities = await inlinePhotos(own)
-  } catch (err) {
-    console.error('[export] 读取照片失败', err)
-    toast.fail('读取照片失败，请重试')
-    return
-  }
-  const blob = new Blob([JSON.stringify(activities, null, 2)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `ji-yi-export-${formatDateForFile()}.json`
-  // Firefox 要求链接在文档中才能触发下载
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  // 立即 revoke 可能导致部分浏览器下载失败，延后释放
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
+import { exportBackup } from '../store/exportBackup'
+import { useBackupReminder, useBackupState } from '../hooks/useBackupReminder'
+import { describeLastBackup, snoozeBackupReminder, SNOOZE_DAYS } from '../utils/backupReminder'
 
 const IMPORT_ACTIONS: { key: ImportMode; text: string; description: string; danger?: boolean }[] = [
   { key: 'merge', text: '合并导入', description: '保留现有记录，相同记录取较新的版本' },
@@ -49,6 +20,7 @@ const IMPORT_ACTIONS: { key: ImportMode; text: string; description: string; dang
  * 个人中心 / 统计页（04 文档页面 5）
  *
  * 功能：
+ * - 备份提醒：有一段时间没导出备份时提示（规则见 utils/backupReminder）
  * - 统计卡片：总计/今年/本月
  * - 年度回顾入口
  * - 类型分布进度条（各类型占比可视化）
@@ -59,6 +31,9 @@ export default function ProfilePage() {
   const navigate = useNavigate()
   const activities = useActivityStore((s) => s.activities)
   const importActivities = useActivityStore((s) => s.importActivities)
+
+  const backupReminder = useBackupReminder()
+  const { lastBackupAt } = useBackupState()
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   // 已解析、等待用户选择导入方式的备份
@@ -138,6 +113,35 @@ export default function ProfilePage() {
         <span className="profile-header__title">我的</span>
       </div>
 
+      {/* 备份提醒 */}
+      {backupReminder && (
+        <div className="backup-reminder" role="status">
+          <div className="backup-reminder__text">
+            <strong>💾 建议备份一下数据</strong>
+            <span>
+              {backupReminder.lastBackupAt === null
+                ? `${backupReminder.pending} 条记录还没有备份过。数据只保存在本机浏览器中，清除浏览器数据或更换设备会丢失`
+                : `上次备份在 ${describeLastBackup(backupReminder.lastBackupAt)}，之后新增或修改了 ${backupReminder.pending} 条记录`}
+            </span>
+          </div>
+          <div className="backup-reminder__actions">
+            <Button size="mini" color="primary" shape="rounded" onClick={() => void exportBackup(activities)}>
+              立即备份
+            </Button>
+            <Button
+              size="mini"
+              fill="none"
+              onClick={() => {
+                snoozeBackupReminder()
+                toast.info(`${SNOOZE_DAYS} 天内不再提醒`)
+              }}
+            >
+              稍后
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* 统计卡片 */}
       <div className="stat-card">
         <div className="stat-card__main">🎯 总计 {stats.total} 场活动</div>
@@ -191,7 +195,7 @@ export default function ProfilePage() {
       {/* 设置 */}
       <div className="section-title">──── 设置 ────</div>
       <List mode="card" className="profile-list">
-        <List.Item extra="JSON 格式" onClick={() => void exportJson(activities)}>
+        <List.Item extra={`上次：${describeLastBackup(lastBackupAt)}`} onClick={() => void exportBackup(activities)}>
           📤 数据导出
         </List.Item>
         <List.Item extra="从备份恢复" onClick={() => fileInputRef.current?.click()}>

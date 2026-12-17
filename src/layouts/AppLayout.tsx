@@ -1,9 +1,10 @@
 import { Suspense, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { TabBar } from 'antd-mobile'
+import { Badge, TabBar } from 'antd-mobile'
 import TypeSelectorPopup from '../components/TypeSelectorPopup'
 import PageErrorBoundary from '../components/PageErrorBoundary'
 import DemoDataNotice from '../components/DemoDataNotice'
+import { useBackupReminder } from '../hooks/useBackupReminder'
 import type { ActivityType } from '../types'
 
 const TABS = [
@@ -20,11 +21,13 @@ const TABS = [
  * 页面区域包了错误边界（按路由重置）和 Suspense（懒加载页面占位），
  * 单个页面崩溃不会连带底部导航一起消失。
  * 顶部的示例数据提示条固定在滚动区域之外，示例记录清空后自动消失。
+ * 需要备份时「我的」Tab 显示小红点（提醒卡片在「我的」页）。
  */
 export default function AppLayout() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [typeSelectorVisible, setTypeSelectorVisible] = useState(false)
+  const needsBackup = useBackupReminder() !== null
 
   const active = TABS.find((t) => t.path === pathname)?.name ?? ''
 
@@ -58,6 +61,7 @@ export default function AppLayout() {
               key={t.name}
               icon={t.icon}
               title={t.label}
+              badge={t.name === 'profile' && needsBackup ? Badge.dot : undefined}
               className={t.path === null ? 'tabbar-add' : undefined}
             />
           ))}

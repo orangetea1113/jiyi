@@ -71,6 +71,9 @@ pwa-assets.config.ts        PWA 图标生成配置
 - 搜索在本地完成；最近 8 条搜索关键词保存在 localStorage（key：`ji-yi-search-history`），不随备份导出。
 - 从主屏幕打开（已安装）时会申请持久化存储（`navigator.storage.persist()`），降低浏览器清理数据的可能；仍建议定期导出备份。
 - 「我的 → 数据导出 / 数据导入」可导出全部记录为 JSON，或从备份合并 / 覆盖恢复。
+- 备份提醒：导出后在 localStorage（key：`ji-yi-backup`）记下时间。从未备份且已有 3 条自己的记录、
+  或上次备份后有改动且满 30 天 / 改动满 20 条时，「我的」页顶部提示并在 Tab 上显示小红点；「稍后」推迟 7 天。
+  规则见 `utils/backupReminder.ts`。
 - 首次打开会写入一组示例记录（id 以 `mock-` 开头），Tab 页顶部提示条可一键清除；导出时不含示例记录，导入时也会忽略。
 - 升级数据结构时提高 `store/db.ts` 中的 `DB_VERSION`，在 `upgrade` 中按旧版本逐级迁移，**不要直接用 Mock 覆盖用户数据**。
 

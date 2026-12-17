@@ -1218,6 +1218,35 @@ h1, h2, h3 {
   }
 }
 
+/* ---------- 备份提醒（「我的」页顶部） ---------- */
+.backup-reminder {
+  margin: 12px 12px 0;
+  padding: 12px 12px 10px 14px;
+  border: 1px solid #ffd8a8;
+  border-radius: 12px;
+  background: #fff7e8;
+}
+
+.backup-reminder__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.backup-reminder__text span {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #8a5a00;
+}
+
+.backup-reminder__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 8px;
+}
+
 /* ---------- 撤销提示条（删除后显示，位于底部导航之上） ---------- */
 .undo-bar {
   position: fixed;
