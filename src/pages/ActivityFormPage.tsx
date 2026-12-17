@@ -17,6 +17,7 @@ import { useActivity, useActivityStore } from '../store/useActivityStore'
 import { getTypeConfig, isActivityType } from '../constants/activityTypes'
 import { formatDateTime, formatRelative } from '../utils/date'
 import { clearDraft, loadDraft, saveDraft } from '../utils/draft'
+import { repeatFormData } from '../utils/repeat'
 import { toast } from '../utils/toast'
 import { confirmDanger } from '../utils/dialog'
 import { useBack } from '../hooks/useBack'
@@ -50,23 +51,33 @@ const renderDateLabel: DatePickerProps['renderLabel'] = (type, data) =>
  * 新建/编辑记录页
  *
  * 外层负责解析路由：编辑不存在的记录时展示「不存在」，
- * 新建时校验 URL 中的 type（非法值回退为「其他」）。
+ * 新建时校验 URL 中的 type（非法值回退为「其他」）；
+ * ?from=<id> 表示「再记一次」，以该记录为模板（记录不存在时按普通新建处理）。
  */
 export default function ActivityFormPage() {
   const { id } = useParams()
   const [searchParams] = useSearchParams()
   const existing = useActivity(id)
+  const source = useActivity(id ? undefined : (searchParams.get('from') ?? undefined))
 
   if (id && !existing) return <NotFoundView title="编辑记录" />
 
   const rawType = searchParams.get('type')
-  const type: ActivityType = existing?.type ?? (isActivityType(rawType) ? rawType : 'other')
+  const type: ActivityType = existing?.type ?? source?.type ?? (isActivityType(rawType) ? rawType : 'other')
 
   // key 保证在 新建 ↔ 编辑 / 不同记录之间切换时重新初始化表单
-  return <ActivityForm key={id ?? `new-${type}`} existing={existing} type={type} />
+  return (
+    <ActivityForm
+      key={id ?? (source ? `repeat-${source.id}` : `new-${type}`)}
+      existing={existing}
+      source={source}
+      type={type}
+    />
+  )
 }
 
-function toFormData(existing: Activity | undefined, type: ActivityType): ActivityFormData {
+function toFormData(existing: Activity | undefined, source: Activity | undefined, type: ActivityType): ActivityFormData {
+  if (source) return repeatFormData(source)
   if (existing) {
     const { title, startTime, locationName, address, latitude, longitude } = existing
     const { province, city, rating, note, photos } = existing
@@ -124,7 +135,7 @@ async function uploadPhoto(file: File): Promise<ImageUploadItem> {
   }
 }
 
-function ActivityForm({ existing, type }: { existing?: Activity; type: ActivityType }) {
+function ActivityForm({ existing, source, type }: { existing?: Activity; source?: Activity; type: ActivityType }) {
   const navigate = useNavigate()
   const isEdit = Boolean(existing)
   const back = useBack(existing ? `/activities/${existing.id}` : '/')
@@ -132,7 +143,7 @@ function ActivityForm({ existing, type }: { existing?: Activity; type: ActivityT
   const updateActivity = useActivityStore((s) => s.updateActivity)
 
   // 初始快照：用于脏检测（只在挂载时计算一次）
-  const [initial] = useState(() => toFormData(existing, type))
+  const [initial] = useState(() => toFormData(existing, source, type))
   const [form, setForm] = useState(initial)
   // 照片引用（照片库 id 或内联 URL），显示用的 URL 异步读取
   const [photoRefs, setPhotoRefs] = useState(initial.photos)
@@ -315,7 +326,7 @@ function ActivityForm({ existing, type }: { existing?: Activity; type: ActivityT
   return (
     <div className="page page-form" onClick={handlePageClick}>
       <PageNavBar
-        title={isEdit ? '编辑记录' : '新建记录'}
+        title={isEdit ? '编辑记录' : source ? '再记一次' : '新建记录'}
         onBack={handleBack}
         rightText="保存"
         onClickRight={handleSave}

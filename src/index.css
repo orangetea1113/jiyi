@@ -663,6 +663,9 @@ h1, h2, h3 {
 }
 
 .detail-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   padding: 16px;
   margin-top: 8px;
 }

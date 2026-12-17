@@ -27,7 +27,7 @@ const ReviewPage = lazy(() => import('./pages/ReviewPage'))
  *
  * 全屏子页面（自带顶部导航与返回）：
  *   /activities            分类记录列表（?type= / ?location=）
- *   /activities/new        新建记录（?type=）
+ *   /activities/new        新建记录（?type= / ?from= 再记一次）
  *   /activities/:id        记录详情
  *   /activities/:id/edit   编辑记录
  *   /search                搜索记录（?q= / ?type=）

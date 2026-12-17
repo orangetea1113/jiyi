@@ -21,6 +21,7 @@ type Action = ActionSheetProps['actions'][number]
  * - 照片轮播（左右滑动，点击全屏预览当前图）
  * - 类型标签 + 标题 + 时间 + 地点 + 评分 + 感受
  * - 点击地点：在高德地图中查看 / 导航 / 复制地址
+ * - 再记一次：以本条为模板新建（沿用类型、名称、地点）
  * - 删除（底部提示条可撤销）
  */
 export default function ActivityDetailPage() {
@@ -134,6 +135,14 @@ export default function ActivityDetailPage() {
       />
 
       <div className="detail-actions">
+        <Button
+          color="danger"
+          block
+          shape="rounded"
+          onClick={() => navigate(`/activities/new?from=${encodeURIComponent(activity.id)}`)}
+        >
+          🔁 再记一次
+        </Button>
         <Button color="danger" fill="outline" block shape="rounded" onClick={handleDelete}>
           删除记录
         </Button>
