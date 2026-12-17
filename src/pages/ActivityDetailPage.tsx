@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Button, Image, ImageViewer, Rate, Swiper, Tag } from 'antd-mobile'
+import { ActionSheet, Button, Image, ImageViewer, Rate, Swiper, Tag, type ActionSheetProps } from 'antd-mobile'
 import { useActivity } from '../store/useActivityStore'
 import { deleteWithUndo } from '../store/deleteWithUndo'
 import { getTypeConfig } from '../constants/activityTypes'
@@ -8,12 +9,18 @@ import { useBack } from '../hooks/useBack'
 import NotFoundView from '../components/NotFoundView'
 import PageNavBar from '../components/PageNavBar'
 import { usePhotoUrls } from '../hooks/usePhotoUrls'
+import { addressText, amapNavigationUrl, amapViewUrl } from '../utils/mapLinks'
+import { copyText } from '../utils/clipboard'
+import { toast } from '../utils/toast'
+
+type Action = ActionSheetProps['actions'][number]
 
 /**
  * 记录详情页
  * - NavBar：返回 + 编辑
  * - 照片轮播（左右滑动，点击全屏预览当前图）
  * - 类型标签 + 标题 + 时间 + 地点 + 评分 + 感受
+ * - 点击地点：在高德地图中查看 / 导航 / 复制地址
  * - 删除（底部提示条可撤销）
  */
 export default function ActivityDetailPage() {
@@ -22,6 +29,7 @@ export default function ActivityDetailPage() {
   const { id } = useParams()
   const activity = useActivity(id)
   const photos = usePhotoUrls(activity?.photos ?? [], 'full').map((url) => url ?? '')
+  const [locationSheetVisible, setLocationSheetVisible] = useState(false)
 
   if (!activity) return <NotFoundView title="记录详情" />
 
@@ -31,6 +39,24 @@ export default function ActivityDetailPage() {
     // 先离开页面再删除，避免删除后瞬间渲染出「记录不存在」；写入失败时 store 已提示，记录仍在
     navigate('/', { replace: true })
     void deleteWithUndo(activity.id)
+  }
+
+  const viewUrl = amapViewUrl(activity)
+  const navigationUrl = amapNavigationUrl(activity)
+  const address = addressText(activity)
+  const open = (url: string) => void window.open(url, '_blank', 'noopener,noreferrer')
+  const locationActions: Action[] = []
+  if (viewUrl) locationActions.push({ key: 'view', text: '在高德地图中查看', onClick: () => open(viewUrl) })
+  if (navigationUrl) locationActions.push({ key: 'navigate', text: '导航到这里', onClick: () => open(navigationUrl) })
+  if (address) {
+    locationActions.push({
+      key: 'copy',
+      text: '复制地址',
+      onClick: async () => {
+        if (await copyText(address)) toast.success('已复制', 1200)
+        else toast.fail('复制失败，请手动复制')
+      },
+    })
   }
 
   return (
@@ -74,10 +100,13 @@ export default function ActivityDetailPage() {
         <h1 className="detail-info__title">{activity.title}</h1>
         <div className="detail-info__meta">
           <div>📅 {formatDateTime(activity.startTime)}</div>
-          {(activity.locationName || activity.address) && (
-            <div>
-              📍 {[activity.locationName, activity.address && `(${activity.address})`].filter(Boolean).join(' ')}
-            </div>
+          {address && (
+            <button type="button" className="detail-info__location" onClick={() => setLocationSheetVisible(true)}>
+              <span className="detail-info__location-text">
+                📍 {[activity.locationName, activity.address && `(${activity.address})`].filter(Boolean).join(' ')}
+              </span>
+              <span className="detail-info__location-action">地图 ›</span>
+            </button>
           )}
         </div>
         {activity.rating > 0 && (
@@ -94,6 +123,15 @@ export default function ActivityDetailPage() {
           <p>{activity.note}</p>
         </div>
       )}
+
+      <ActionSheet
+        visible={locationSheetVisible}
+        actions={locationActions}
+        extra={address}
+        cancelText="取消"
+        closeOnAction
+        onClose={() => setLocationSheetVisible(false)}
+      />
 
       <div className="detail-actions">
         <Button color="danger" fill="outline" block shape="rounded" onClick={handleDelete}>
