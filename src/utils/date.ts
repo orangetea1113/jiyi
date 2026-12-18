@@ -54,3 +54,37 @@ export function shiftMonth(year: number, month: number, delta: number) {
 export function formatDateForFile(d = new Date()): string {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
 }
+
+/** URL 中的月份参数「2026-08」（month 从 0 开始） */
+export function formatMonthParam(year: number, month: number): string {
+  return `${year}-${pad2(month + 1)}`
+}
+
+/** 解析「2026-08」；格式不对时返回 null */
+export function parseMonthParam(value: string | null): { year: number; month: number } | null {
+  const m = value?.match(/^(\d{4})-(\d{2})$/)
+  if (!m) return null
+  const year = Number(m[1])
+  const month = Number(m[2]) - 1
+  return month >= 0 && month < 12 ? { year, month } : null
+}
+
+export interface MonthGroup<T> {
+  year: number
+  month: number
+  items: T[]
+}
+
+/** 按自然月分组；保持输入顺序（输入按时间排好序，分组也是同样的顺序） */
+export function groupByMonth<T extends { startTime: number }>(list: readonly T[]): MonthGroup<T>[] {
+  const groups: MonthGroup<T>[] = []
+  for (const item of list) {
+    const d = new Date(item.startTime)
+    const year = d.getFullYear()
+    const month = d.getMonth()
+    const last = groups[groups.length - 1]
+    if (last && last.year === year && last.month === month) last.items.push(item)
+    else groups.push({ year, month, items: [item] })
+  }
+  return groups
+}

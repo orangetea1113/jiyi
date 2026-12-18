@@ -227,6 +227,39 @@ h1, h2, h3 {
   padding: 8px 0;
 }
 
+/* 「全部」视图：月份标题吸顶（滚动容器是 .app-main），点击跳到该月列表 */
+.timeline-all__month {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 16px;
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--jiyi-text);
+  text-align: left;
+  background: var(--jiyi-bg);
+  cursor: pointer;
+}
+
+.timeline-all__count {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--jiyi-text-secondary);
+}
+
+/* 记录多时跳过屏幕外分组的渲染 */
+.timeline-all__group {
+  padding-top: 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 400px;
+}
+
 .record-card__rate {
   --star-size: 14px;
   --active-color: var(--jiyi-primary);
