@@ -8,6 +8,10 @@ import UndoBar from './components/UndoBar'
 import { useActivityStore } from './store/useActivityStore'
 import { cleanupOrphanPhotos } from './store/photos'
 import { loadDraft } from './utils/draft'
+import { initTheme } from './utils/theme'
+
+// 应用外观（index.html 已预先设置一次），并开始监听系统深浅色切换
+initTheme()
 
 /**
  * antd-mobile 的命令式弹层（Toast / Dialog 等）默认用 ReactDOM.render 挂载，React 19 已移除该 API。

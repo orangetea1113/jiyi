@@ -65,6 +65,11 @@ describe('heatColor', () => {
     expect(heatColor(1, 4)).toBe('rgb(247, 193, 193)')
   })
 
+  it('深色模式从暗红起步，终点同样是品牌红', () => {
+    expect(heatColor(1, 4, 'dark')).toBe('rgb(143, 37, 50)')
+    expect(heatColor(10, 10, 'dark')).toBe('rgb(238, 10, 36)')
+  })
+
   it('次数越多颜色越深', () => {
     const green = (c: string | null) => Number(c!.match(/\d+/g)![1])
     expect(green(heatColor(1, 10))).toBeGreaterThan(green(heatColor(5, 10)))

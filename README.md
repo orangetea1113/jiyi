@@ -69,6 +69,7 @@ pwa-assets.config.ts        PWA 图标生成配置
 - 多个标签页通过 BroadcastChannel 同步修改。
 - 详情页「再记一次」以该记录为模板新建（`/activities/new?from=<id>`）：沿用类型、名称与地点，时间取当前，评分、感受、照片留空。
 - 新建记录时表单内容会自动保存为草稿（IndexedDB `meta` 中的 `draft:new`），应用被系统回收后再次新建时可恢复；保存成功或放弃后清除。
+- 外观（「我的 → 外观」：跟随系统 / 浅色 / 深色）保存在 localStorage（key：`ji-yi-theme`），不随备份导出；index.html 的内联脚本在首屏前应用，避免闪白。年度回顾海报始终为浅色。
 - 搜索在本地完成；最近 8 条搜索关键词保存在 localStorage（key：`ji-yi-search-history`），不随备份导出。
 - 从主屏幕打开（已安装）时会申请持久化存储（`navigator.storage.persist()`），降低浏览器清理数据的可能；仍建议定期导出备份。
 - 「我的 → 数据导出 / 数据导入」可导出全部记录为 JSON，或从备份合并 / 覆盖恢复。

@@ -6,17 +6,18 @@ export interface ActivityTypeConfig {
   label: string
   icon: string
   color: string
+  /** 浅底色：主色加 12% 透明度，深浅两种背景上都适用 */
   bg: string
 }
 
 /** 6 种内置活动类型 */
 export const ACTIVITY_TYPES: readonly ActivityTypeConfig[] = [
-  { value: 'exhibition', label: '展览', icon: '🖼️', color: '#1989fa', bg: '#e6f4ff' },
-  { value: 'performance', label: '演出', icon: '🎭', color: '#ff976a', bg: '#fff3e8' },
-  { value: 'escape_room', label: '密室', icon: '🔐', color: '#7232dd', bg: '#f3edff' },
-  { value: 'script_kill', label: '剧本杀', icon: '📜', color: '#07c160', bg: '#e8f7ee' },
-  { value: 'sightseeing', label: '景点', icon: '🏞️', color: '#ee0a24', bg: '#ffeaee' },
-  { value: 'other', label: '其他', icon: '📌', color: '#969799', bg: '#f2f3f5' },
+  { value: 'exhibition', label: '展览', icon: '🖼️', color: '#1989fa', bg: '#1989fa1f' },
+  { value: 'performance', label: '演出', icon: '🎭', color: '#ff976a', bg: '#ff976a24' },
+  { value: 'escape_room', label: '密室', icon: '🔐', color: '#7232dd', bg: '#7232dd1a' },
+  { value: 'script_kill', label: '剧本杀', icon: '📜', color: '#07c160', bg: '#07c1601a' },
+  { value: 'sightseeing', label: '景点', icon: '🏞️', color: '#ee0a24', bg: '#ee0a241a' },
+  { value: 'other', label: '其他', icon: '📌', color: '#969799', bg: '#96979924' },
 ]
 
 const TYPE_MAP = new Map<string, ActivityTypeConfig>(ACTIVITY_TYPES.map((t) => [t.value, t]))

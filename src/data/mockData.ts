@@ -10,7 +10,7 @@ export const isDemoActivity = (a: { id?: unknown }) =>
 /** Mock 图片占位（用 emoji 可视化，实际项目替换为真实图片 URL） */
 const IMG = (emoji: string) =>
   `data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#f2f3f5"/><text x="40" y="48" font-size="36" text-anchor="middle">${emoji}</text></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#969799" fill-opacity="0.15"/><text x="40" y="48" font-size="36" text-anchor="middle">${emoji}</text></svg>`,
   )}`
 
 /** 生成 2026 年的时间戳（month 为 1-based） */

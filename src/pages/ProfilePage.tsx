@@ -10,6 +10,8 @@ import { FEEDBACK_URL } from '../constants/app'
 import { exportBackup } from '../store/exportBackup'
 import { useBackupReminder, useBackupState } from '../hooks/useBackupReminder'
 import { describeLastBackup, snoozeBackupReminder, SNOOZE_DAYS } from '../utils/backupReminder'
+import { setThemePreference, THEME_OPTIONS } from '../utils/theme'
+import { useTheme } from '../hooks/useTheme'
 
 const IMPORT_ACTIONS: { key: ImportMode; text: string; description: string; danger?: boolean }[] = [
   { key: 'merge', text: '合并导入', description: '保留现有记录，相同记录取较新的版本' },
@@ -31,6 +33,9 @@ export default function ProfilePage() {
   const navigate = useNavigate()
   const activities = useActivityStore((s) => s.activities)
   const importActivities = useActivityStore((s) => s.importActivities)
+  const { preference: themePreference } = useTheme()
+  const [themeSheetVisible, setThemeSheetVisible] = useState(false)
+  const themeLabel = THEME_OPTIONS.find((o) => o.value === themePreference)?.label
 
   const backupReminder = useBackupReminder()
   const { lastBackupAt } = useBackupState()
@@ -201,11 +206,28 @@ export default function ProfilePage() {
         <List.Item extra="从备份恢复" onClick={() => fileInputRef.current?.click()}>
           📥 数据导入
         </List.Item>
+        <List.Item extra={themeLabel} onClick={() => setThemeSheetVisible(true)}>
+          🌓 外观
+        </List.Item>
         <List.Item extra="GitHub" onClick={() => window.open(FEEDBACK_URL, '_blank', 'noopener,noreferrer')}>
           💬 意见反馈
         </List.Item>
         <List.Item onClick={() => navigate('/privacy')}>🔒 关于我们 / 隐私政策</List.Item>
       </List>
+
+      <ActionSheet
+        visible={themeSheetVisible}
+        extra="外观"
+        actions={THEME_OPTIONS.map((o) => ({
+          key: o.value,
+          text: o.value === themePreference ? `${o.label} ✓` : o.label,
+          bold: o.value === themePreference,
+          onClick: () => setThemePreference(o.value),
+        }))}
+        cancelText="取消"
+        closeOnAction
+        onClose={() => setThemeSheetVisible(false)}
+      />
 
       <input
         ref={fileInputRef}

@@ -16,6 +16,29 @@
   --jiyi-border: #ebedf0;
   --jiyi-fill: #f2f3f5;
 
+  /* 以下变量在深色模式下另有取值 */
+  --jiyi-card: #fff;
+  --jiyi-text-regular: #646566;
+  --jiyi-pressed: #f7f8fa;
+  --jiyi-border-light: #f5f5f5;
+  --jiyi-primary-bg: #fff1f0;
+  --jiyi-success-bg: #f0fff4;
+  --jiyi-warning-bg: #fffbe8;
+  --jiyi-warning-border: #fbe9b7;
+  --jiyi-warning-text: #ed6a0c;
+  --jiyi-warning-text-strong: #8a5a00;
+  --jiyi-rate-inactive: #c8c9cc;
+  --jiyi-muted-bar: #c8c9cc;
+  --jiyi-overlay: rgba(255, 255, 255, 0.92);
+  --jiyi-toast-bg: rgba(50, 50, 51, 0.94);
+  --jiyi-map-land: #f2f3f5;
+  --jiyi-map-border: #d8d9de;
+  --jiyi-map-muted: #9a9ba0;
+  /* 足迹热力色阶（与 utils/footprint 的 heatColor 一致） */
+  --jiyi-heat-low: #fcebeb;
+  --jiyi-heat-mid: #f7c1c1;
+
+  color-scheme: light;
   color: var(--jiyi-text);
   background: var(--jiyi-bg);
   font-family:
@@ -25,6 +48,41 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* 深色模式：antd-mobile 的深色变量见其 theme-dark.css（同一选择器）；品牌红在这里重新指定（加 :root 提高优先级，不依赖样式加载顺序），否则会被它改成蓝色 */
+html[data-prefers-color-scheme='dark']:root {
+  --adm-color-primary: #ee0a24;
+  --adm-color-danger: #ff3b4f;
+
+  --jiyi-primary-light: #ff5c6c;
+  --jiyi-bg: #0d0d0d;
+  --jiyi-text: #e6e6e6;
+  --jiyi-text-secondary: #8c8c8c;
+  --jiyi-border: #2b2b2b;
+  --jiyi-fill: #262626;
+
+  --jiyi-card: #1a1a1a;
+  --jiyi-text-regular: #b3b3b3;
+  --jiyi-pressed: #242424;
+  --jiyi-border-light: #222;
+  --jiyi-primary-bg: rgba(238, 10, 36, 0.16);
+  --jiyi-success-bg: rgba(7, 193, 96, 0.12);
+  --jiyi-warning-bg: #2a2212;
+  --jiyi-warning-border: #4d3b14;
+  --jiyi-warning-text: #f29d4b;
+  --jiyi-warning-text-strong: #e3b45f;
+  --jiyi-rate-inactive: #3a3a3a;
+  --jiyi-muted-bar: #4d4d4d;
+  --jiyi-overlay: rgba(26, 26, 26, 0.92);
+  --jiyi-toast-bg: rgba(64, 64, 66, 0.96);
+  --jiyi-map-land: #262628;
+  --jiyi-map-border: #3d3d40;
+  --jiyi-map-muted: #6b6b70;
+  --jiyi-heat-low: #4a2328;
+  --jiyi-heat-mid: #8f2532;
+
+  color-scheme: dark;
 }
 
 * {
@@ -75,7 +133,7 @@ h1, h2, h3 {
 .app-tabbar {
   flex-shrink: 0;
   border-top: 1px solid var(--jiyi-border);
-  background: #fff;
+  background: var(--jiyi-card);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
@@ -97,7 +155,7 @@ h1, h2, h3 {
 /* ---------- 顶部导航栏 ---------- */
 .page-nav-bar {
   --height: 46px;
-  background: #fff;
+  background: var(--jiyi-card);
   border-bottom: 1px solid var(--jiyi-border);
 }
 
@@ -124,7 +182,7 @@ h1, h2, h3 {
 .view-tabs {
   --fixed-active-line-width: 28px;
   --title-font-size: 15px;
-  background: #fff;
+  background: var(--jiyi-card);
 }
 
 /* 底部弹层顶部圆角 */
@@ -173,7 +231,7 @@ h1, h2, h3 {
   align-items: center;
   justify-content: space-between;
   padding: 10px 16px;
-  background: #fff;
+  background: var(--jiyi-card);
   border-bottom: 1px solid var(--jiyi-border);
 }
 
@@ -195,7 +253,7 @@ h1, h2, h3 {
   display: flex;
   gap: 8px;
   padding: 10px 12px;
-  background: #fff;
+  background: var(--jiyi-card);
   border-bottom: 1px solid var(--jiyi-border);
   overflow-x: auto;
   scrollbar-width: none;
@@ -210,7 +268,7 @@ h1, h2, h3 {
   padding: 4px 12px;
   border-radius: 999px;
   background: var(--jiyi-fill);
-  color: #646566;
+  color: var(--jiyi-text-regular);
   font-size: 13px;
   cursor: pointer;
   white-space: nowrap;
@@ -263,20 +321,20 @@ h1, h2, h3 {
 .record-card__rate {
   --star-size: 14px;
   --active-color: var(--jiyi-primary);
-  --inactive-color: #eee;
+  --inactive-color: var(--jiyi-border);
 }
 
 .record-card {
   display: flex;
   gap: 12px;
   padding: 12px 16px;
-  background: #fff;
+  background: var(--jiyi-card);
   border-bottom: 1px solid var(--jiyi-border);
   cursor: pointer;
 }
 
 .record-card:active {
-  background: #fafafa;
+  background: var(--jiyi-pressed);
 }
 
 .record-card__thumb {
@@ -330,7 +388,7 @@ h1, h2, h3 {
 
 /* ---------- 日历视图 ---------- */
 .calendar-view {
-  background: #fff;
+  background: var(--jiyi-card);
 }
 
 .calendar-grid {
@@ -383,7 +441,7 @@ h1, h2, h3 {
 }
 
 .calendar-grid__cell.selected {
-  background: #ffeaee;
+  background: var(--jiyi-primary-bg);
 }
 
 .calendar-grid__day {
@@ -413,7 +471,7 @@ h1, h2, h3 {
 .calendar-day-list {
   margin-top: 8px;
   border-top: 1px solid var(--jiyi-border);
-  background: #fff;
+  background: var(--jiyi-card);
 }
 
 .calendar-day-list__header {
@@ -503,10 +561,10 @@ h1, h2, h3 {
   align-items: center;
   gap: 8px;
   padding: 8px 8px 8px 16px;
-  background: #fffbe8;
-  border-bottom: 1px solid #fbe9b7;
+  background: var(--jiyi-warning-bg);
+  border-bottom: 1px solid var(--jiyi-warning-border);
   font-size: 12px;
-  color: #ed6a0c;
+  color: var(--jiyi-warning-text);
 }
 
 .demo-notice__text {
@@ -573,7 +631,7 @@ h1, h2, h3 {
 .form-rate {
   --star-size: 24px;
   --active-color: #ffd21e;
-  --inactive-color: #c8c9cc;
+  --inactive-color: var(--jiyi-rate-inactive);
 }
 
 .form-uploader {
@@ -625,7 +683,7 @@ h1, h2, h3 {
 }
 
 .detail-info {
-  background: #fff;
+  background: var(--jiyi-card);
   padding: 16px;
 }
 
@@ -638,7 +696,7 @@ h1, h2, h3 {
 
 .detail-info__meta {
   font-size: 13px;
-  color: #646566;
+  color: var(--jiyi-text-regular);
   line-height: 1.8;
   margin-top: 8px;
 }
@@ -682,7 +740,7 @@ h1, h2, h3 {
 }
 
 .detail-note {
-  background: #fff;
+  background: var(--jiyi-card);
   margin-top: 8px;
   padding: 16px;
 }
@@ -716,7 +774,7 @@ h1, h2, h3 {
   flex: 1;
   min-height: 320px;
   margin: 0 8px;
-  background: #fff;
+  background: var(--jiyi-card);
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--jiyi-border);
@@ -742,8 +800,8 @@ h1, h2, h3 {
 }
 
 .footprint-map__province {
-  fill: #f2f3f5;
-  stroke: #d8d9de;
+  fill: var(--jiyi-map-land);
+  stroke: var(--jiyi-map-border);
   stroke-width: 0.8;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
@@ -762,8 +820,8 @@ h1, h2, h3 {
 
 /* 南海九段线：线段本身是很细的多边形，加描边保证缩小时也清晰可见 */
 .footprint-map__dashline {
-  fill: #9a9ba0;
-  stroke: #9a9ba0;
+  fill: var(--jiyi-map-muted);
+  stroke: var(--jiyi-map-muted);
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
@@ -775,12 +833,12 @@ h1, h2, h3 {
 
 .footprint-map__dot {
   fill: var(--jiyi-primary);
-  stroke: #fff;
+  stroke: var(--jiyi-card);
   stroke-width: 1.5;
 }
 
 .footprint-map__point.is-selected .footprint-map__dot {
-  fill: #fff;
+  fill: var(--jiyi-card);
   stroke: var(--jiyi-primary);
   stroke-width: 3;
 }
@@ -839,7 +897,7 @@ h1, h2, h3 {
   width: 64px;
   height: 8px;
   border-radius: 4px;
-  background: linear-gradient(to right, #fcebeb, #f7c1c1, #ee0a24);
+  background: linear-gradient(to right, var(--jiyi-heat-low), var(--jiyi-heat-mid), #ee0a24);
 }
 
 .footprint-map__reset {
@@ -849,14 +907,14 @@ h1, h2, h3 {
   padding: 4px 12px;
   border: 1px solid var(--jiyi-border);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.95);
+  background: var(--jiyi-overlay);
   font-size: 12px;
   color: var(--jiyi-text);
   cursor: pointer;
 }
 
 .map-mode-tabs {
-  background: #fff;
+  background: var(--jiyi-card);
   border-bottom: 1px solid var(--jiyi-border);
 }
 
@@ -887,13 +945,13 @@ h1, h2, h3 {
   gap: 10px;
   font-size: 14px;
   color: var(--jiyi-text-secondary);
-  background: rgba(255, 255, 255, 0.9);
+  background: var(--jiyi-overlay);
 }
 
 .map-retry {
   border: 1px solid var(--jiyi-primary);
   color: var(--jiyi-primary);
-  background: #fff;
+  background: var(--jiyi-card);
   border-radius: 999px;
   padding: 6px 18px;
   font-size: 13px;
@@ -930,7 +988,7 @@ h1, h2, h3 {
   bottom: 16px;
   left: 12px;
   right: 12px;
-  background: #fff;
+  background: var(--jiyi-card);
   border-radius: 12px;
   padding: 14px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
@@ -1005,7 +1063,7 @@ h1, h2, h3 {
   top: 100%;
   left: 8px;
   right: 8px;
-  background: #fff;
+  background: var(--jiyi-card);
   border: 1px solid var(--jiyi-border);
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
@@ -1017,7 +1075,7 @@ h1, h2, h3 {
 .location-search__item {
   padding: 10px 14px;
   cursor: pointer;
-  border-bottom: 1px solid var(--jiyi-border-light, #f5f5f5);
+  border-bottom: 1px solid var(--jiyi-border-light);
 }
 
 .location-search__item:last-child {
@@ -1025,7 +1083,7 @@ h1, h2, h3 {
 }
 
 .location-search__item:active {
-  background: #f7f8fa;
+  background: var(--jiyi-pressed);
 }
 
 .location-search__item--hint {
@@ -1052,7 +1110,7 @@ h1, h2, h3 {
   padding: 8px 16px;
   font-size: 12px;
   color: #07c160;
-  background: #f0fff4;
+  background: var(--jiyi-success-bg);
 }
 
 /* ---------- antd-mobile 全局覆盖 ---------- */
@@ -1096,7 +1154,7 @@ h1, h2, h3 {
 /* ---------- 我的 / 统计页 ---------- */
 .profile-header {
   padding: 16px;
-  background: #fff;
+  background: var(--jiyi-card);
   border-bottom: 1px solid var(--jiyi-border);
 }
 
@@ -1127,7 +1185,7 @@ h1, h2, h3 {
 
 .type-dist {
   margin: 0 12px;
-  background: #fff;
+  background: var(--jiyi-card);
   border-radius: 10px;
   padding: 12px 16px;
 }
@@ -1199,7 +1257,7 @@ h1, h2, h3 {
   padding: 10px 16px;
   font-size: 13px;
   color: var(--jiyi-text-secondary);
-  background: #fff;
+  background: var(--jiyi-card);
   border-bottom: 1px solid var(--jiyi-border);
 }
 
@@ -1246,7 +1304,7 @@ h1, h2, h3 {
   gap: 4px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: #fff;
+  background: var(--jiyi-card);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14);
   animation: update-prompt-in 0.25s ease-out;
 }
@@ -1283,9 +1341,9 @@ h1, h2, h3 {
 .backup-reminder {
   margin: 12px 12px 0;
   padding: 12px 12px 10px 14px;
-  border: 1px solid #ffd8a8;
+  border: 1px solid var(--jiyi-warning-border);
   border-radius: 12px;
-  background: #fff7e8;
+  background: var(--jiyi-warning-bg);
 }
 
 .backup-reminder__text {
@@ -1298,7 +1356,7 @@ h1, h2, h3 {
 .backup-reminder__text span {
   font-size: 12px;
   line-height: 1.5;
-  color: #8a5a00;
+  color: var(--jiyi-warning-text-strong);
 }
 
 .backup-reminder__actions {
@@ -1323,7 +1381,7 @@ h1, h2, h3 {
   padding: 10px 8px 10px 16px;
   border-radius: 10px;
   color: #fff;
-  background: rgba(50, 50, 51, 0.94);
+  background: var(--jiyi-toast-bg);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
   font-size: 14px;
   animation: undo-bar-in 0.2s ease-out;
@@ -1363,7 +1421,7 @@ h1, h2, h3 {
 /* ---------- 搜索 ---------- */
 .home-search-bar {
   padding: 8px 12px 0;
-  background: #fff;
+  background: var(--jiyi-card);
 }
 
 .home-search {
@@ -1387,7 +1445,7 @@ h1, h2, h3 {
   z-index: 10;
   padding: 8px 12px;
   padding-top: calc(8px + env(safe-area-inset-top));
-  background: #fff;
+  background: var(--jiyi-card);
   border-bottom: 1px solid var(--jiyi-border);
 }
 
@@ -1437,7 +1495,7 @@ h1, h2, h3 {
   padding: 5px 12px;
   border: none;
   border-radius: 999px;
-  background: #fff;
+  background: var(--jiyi-card);
   color: var(--jiyi-text);
   font-size: 13px;
   cursor: pointer;
@@ -1474,7 +1532,7 @@ h1, h2, h3 {
   padding: 14px 16px;
   border: none;
   border-radius: 12px;
-  background: linear-gradient(120deg, #fff1f0, #fff);
+  background: linear-gradient(120deg, var(--jiyi-primary-bg), var(--jiyi-card));
   text-align: left;
   cursor: pointer;
 }
@@ -1494,7 +1552,7 @@ h1, h2, h3 {
   display: flex;
   gap: 8px;
   padding: 10px 12px;
-  background: #fff;
+  background: var(--jiyi-card);
   border-bottom: 1px solid var(--jiyi-border);
   overflow-x: auto;
   scrollbar-width: none;
@@ -1545,7 +1603,7 @@ h1, h2, h3 {
 .review-kpi {
   padding: 12px;
   border-radius: 12px;
-  background: #fff;
+  background: var(--jiyi-card);
 }
 
 .review-kpi__value {
@@ -1562,7 +1620,7 @@ h1, h2, h3 {
 .review-card {
   padding: 16px;
   border-radius: 12px;
-  background: #fff;
+  background: var(--jiyi-card);
 }
 
 .review-card__title {
@@ -1626,7 +1684,7 @@ h1, h2, h3 {
   max-width: 24px;
   min-height: 3px;
   border-radius: 4px 4px 0 0;
-  background: #c8c9cc;
+  background: var(--jiyi-muted-bar);
   transition: opacity 0.15s;
 }
 
@@ -1775,7 +1833,7 @@ button.review-facts__row {
 .review-provinces__item {
   padding: 4px 10px;
   border-radius: 999px;
-  background: #fff1f0;
+  background: var(--jiyi-primary-bg);
   font-size: 13px;
   color: var(--jiyi-text);
 }

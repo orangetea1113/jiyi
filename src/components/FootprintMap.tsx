@@ -4,6 +4,7 @@ import { select } from 'd3-selection'
 import { zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from 'd3-zoom'
 import { isDashLine, type ProvinceFeature } from '../services/chinaMap'
 import { heatColor, pointRadius, type LocationGroup } from '../utils/footprint'
+import { useTheme } from '../hooks/useTheme'
 
 export type MapMode = 'glow' | 'heat'
 
@@ -40,6 +41,7 @@ export default function FootprintMap({
   const svgRef = useRef<SVGSVGElement>(null)
   const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null)
   const [size, setSize] = useState<{ width: number; height: number } | null>(null)
+  const theme = useTheme().resolved
   const [transform, setTransform] = useState<ZoomTransform>(zoomIdentity)
   const [activeProvince, setActiveProvince] = useState<string | null>(null)
 
@@ -141,7 +143,7 @@ export default function FootprintMap({
                   className={`footprint-map__province${activeProvince === s.name && mode === 'heat' ? ' is-active' : ''}`}
                   style={
                     mode === 'heat'
-                      ? { fill: heatColor(provinceCounts.get(s.name) ?? 0, max) ?? undefined }
+                      ? { fill: heatColor(provinceCounts.get(s.name) ?? 0, max, theme) ?? undefined }
                       : undefined
                   }
                   onClick={(e) => handleProvinceClick(e, s.name)}

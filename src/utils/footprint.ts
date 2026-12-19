@@ -57,17 +57,20 @@ export function countByProvince(activities: Activity[]): Map<string, number> {
 export const countCities = (activities: Activity[]) =>
   new Set(activities.map((a) => a.city).filter(Boolean)).size
 
-/** 热力色阶：浅粉 → 品牌红 */
-const heatScale = piecewise(interpolateRgb, ['#fcebeb', '#f7c1c1', PRIMARY_COLOR])
+/** 热力色阶：浅粉 → 品牌红；深色模式从暗红起步（与 index.css 的 --jiyi-heat-* 一致） */
+const heatScales = {
+  light: piecewise(interpolateRgb, ['#fcebeb', '#f7c1c1', PRIMARY_COLOR]),
+  dark: piecewise(interpolateRgb, ['#4a2328', '#8f2532', PRIMARY_COLOR]),
+}
 
 /**
  * 省份热力填充色：0 次返回 null（使用底图颜色）。
  * 按 √(count / max) 取色：个人足迹通常集中在一两个城市，线性取色会让其它省份几乎看不出颜色，
  * 平方根能拉开低次数之间的差别。
  */
-export function heatColor(count: number, max: number): string | null {
+export function heatColor(count: number, max: number, theme: 'light' | 'dark' = 'light'): string | null {
   if (count <= 0 || max <= 0) return null
-  return heatScale(Math.sqrt(Math.min(1, count / max)))
+  return heatScales[theme](Math.sqrt(Math.min(1, count / max)))
 }
 
 /** 地点散点半径（px）：1 次 5px，每多 1 次 +1px，10 次封顶 */
