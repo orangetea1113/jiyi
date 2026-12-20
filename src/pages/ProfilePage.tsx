@@ -14,6 +14,7 @@ import { useBackupReminder, useBackupState } from '../hooks/useBackupReminder'
 import { describeLastBackup, snoozeBackupReminder, SNOOZE_DAYS } from '../utils/backupReminder'
 import { setThemePreference, THEME_OPTIONS } from '../utils/theme'
 import { useTheme } from '../hooks/useTheme'
+import { useWishStore } from '../store/useWishStore'
 
 const IMPORT_ACTIONS: { key: ImportMode; text: string; description: string; danger?: boolean }[] = [
   { key: 'merge', text: '合并导入', description: '保留现有记录，相同记录取较新的版本' },
@@ -29,13 +30,15 @@ const IMPORT_ACTIONS: { key: ImportMode; text: string; description: string; dang
  * - 年度回顾入口
  * - 类型分布进度条（各类型占比可视化）
  * - 花费：统计卡片显示今年 / 累计花费，花费分布按类型汇总（只计填写了花费的记录）
- * - 分类管理列表：点击跳转到筛选列表页
+ * - 分类管理列表：点击跳转到筛选列表页；想去清单入口
  * - 设置入口：数据导出 / 导入、意见反馈（GitHub Issues）、隐私政策
  */
 export default function ProfilePage() {
   const navigate = useNavigate()
   const activities = useActivityStore((s) => s.activities)
   const importActivities = useActivityStore((s) => s.importActivities)
+  const wishes = useWishStore((s) => s.wishes)
+  const importWishes = useWishStore((s) => s.importWishes)
   const { preference: themePreference } = useTheme()
   const [themeSheetVisible, setThemeSheetVisible] = useState(false)
   const themeLabel = THEME_OPTIONS.find((o) => o.value === themePreference)?.label
@@ -54,7 +57,7 @@ export default function ProfilePage() {
 
     try {
       const parsed = parseBackup(await file.text())
-      if (parsed.activities.length === 0) {
+      if (parsed.activities.length === 0 && !parsed.wishes?.length) {
         toast.fail('文件中没有可导入的记录')
         return
       }
@@ -69,25 +72,36 @@ export default function ProfilePage() {
     setPendingImport(null)
     if (!backup) return
 
+    // 只含想去清单的备份不改动记录（覆盖时也不会清空现有记录）
+    const hasActivities = backup.activities.length > 0
+    const replaced = [
+      hasActivities && `现有 ${activities.length} 条记录将被替换为备份中的 ${backup.activities.length} 条`,
+      backup.wishes && `想去清单将被替换为备份中的 ${backup.wishes.length} 项`,
+    ].filter(Boolean)
     if (
       mode === 'replace' &&
       !(await confirmDanger({
         title: '确定覆盖？',
-        message: `现有 ${activities.length} 条记录将被替换为备份中的 ${backup.activities.length} 条，此操作不可恢复`,
+        message: `${replaced.join('，')}，此操作不可恢复`,
         confirmText: '覆盖',
       }))
     ) {
       return
     }
 
-    const result = await importActivities(backup.activities, mode)
-    if (!result) return // 写入失败：store 已提示原因
-
-    const parts =
-      mode === 'replace'
-        ? [`已导入 ${result.added} 条`]
-        : [`新增 ${result.added} 条`, `更新 ${result.updated} 条`]
+    const parts: string[] = []
+    if (hasActivities) {
+      const result = await importActivities(backup.activities, mode)
+      if (!result) return // 写入失败：store 已提示原因
+      parts.push(
+        ...(mode === 'replace' ? [`已导入 ${result.added} 条`] : [`新增 ${result.added} 条`, `更新 ${result.updated} 条`]),
+      )
+    }
     if (backup.skipped > 0) parts.push(`跳过 ${backup.skipped} 条无效记录`)
+    if (backup.wishes) {
+      const result = await importWishes(backup.wishes, mode)
+      if (result) parts.push(`想去清单：${mode === 'replace' ? `${result.added} 项` : `新增 ${result.added} 项`}`)
+    }
     toast.success(parts.join('\n'), 2000)
   }
 
@@ -135,7 +149,7 @@ export default function ProfilePage() {
             </span>
           </div>
           <div className="backup-reminder__actions">
-            <Button size="mini" color="primary" shape="rounded" onClick={() => void exportBackup(activities)}>
+            <Button size="mini" color="primary" shape="rounded" onClick={() => void exportBackup(activities, wishes)}>
               立即备份
             </Button>
             <Button
@@ -222,6 +236,9 @@ export default function ProfilePage() {
         <List.Item extra={stats.total} onClick={() => navigate('/activities')}>
           📋 全部记录
         </List.Item>
+        <List.Item extra={wishes.length} onClick={() => navigate('/wishes')}>
+          🔖 想去清单
+        </List.Item>
         {stats.typeCount.map((t) => (
           <List.Item
             key={t.value}
@@ -236,7 +253,7 @@ export default function ProfilePage() {
       {/* 设置 */}
       <div className="section-title">──── 设置 ────</div>
       <List mode="card" className="profile-list">
-        <List.Item extra={`上次：${describeLastBackup(lastBackupAt)}`} onClick={() => void exportBackup(activities)}>
+        <List.Item extra={`上次：${describeLastBackup(lastBackupAt)}`} onClick={() => void exportBackup(activities, wishes)}>
           📤 数据导出
         </List.Item>
         <List.Item extra="从备份恢复" onClick={() => fileInputRef.current?.click()}>
@@ -279,6 +296,7 @@ export default function ProfilePage() {
             <div className="import-sheet__extra">
               <div className="import-sheet__title">选择导入方式</div>
               备份中共 {pendingImport.activities.length} 条有效记录
+              {pendingImport.wishes && `、${pendingImport.wishes.length} 个想去`}
               {pendingImport.skipped > 0 && `（${pendingImport.skipped} 条格式无效，将跳过）`}
             </div>
           )

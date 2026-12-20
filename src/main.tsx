@@ -6,6 +6,7 @@ import App from './App.tsx'
 import UpdatePrompt from './components/UpdatePrompt'
 import UndoBar from './components/UndoBar'
 import { useActivityStore } from './store/useActivityStore'
+import { useWishStore } from './store/useWishStore'
 import { cleanupOrphanPhotos } from './store/photos'
 import { loadDraft } from './utils/draft'
 import { initTheme } from './utils/theme'
@@ -29,6 +30,7 @@ unstableSetRender((node, container) => {
 })
 
 // 尽早开始从 IndexedDB 加载数据，与首屏渲染并行
+void useWishStore.getState().init()
 void useActivityStore
   .getState()
   .init()

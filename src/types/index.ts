@@ -41,6 +41,32 @@ export interface Activity {
 /** 创建/编辑表单数据（不含 id/时间戳） */
 export type ActivityFormData = Omit<Activity, 'id' | 'createdAt' | 'updatedAt'>
 
+/** 想去清单中的一项：还没去的活动 / 地点，去过后转成一条记录 */
+export interface Wish {
+  id: string
+  title: string
+  type: ActivityType
+  locationName: string
+  address: string
+  latitude: number | null
+  longitude: number | null
+  province: string | null
+  city: string | null
+  /** 备注：为什么想去、开放时间、票价等 */
+  note: string
+  createdAt: number
+  updatedAt: number
+}
+
+/** 想去清单表单数据 */
+export type WishFormData = Omit<Wish, 'id' | 'createdAt' | 'updatedAt'>
+
+/** 地点相关字段（记录与想去清单共用，见 utils/locationForm） */
+export type LocationFields = Pick<
+  Activity,
+  'locationName' | 'address' | 'latitude' | 'longitude' | 'province' | 'city'
+>
+
 /** 照片库中的一张照片 */
 export interface PhotoRecord {
   id: string

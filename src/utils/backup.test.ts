@@ -11,6 +11,21 @@ describe('parseBackup', () => {
     expect(parseBackup(json({ activities: [a] })).activities).toEqual([a])
   })
 
+  it('reads the wishlist when present; null when the backup has none', () => {
+    const a = makeActivity()
+    expect(parseBackup(json([a])).wishes).toBeNull()
+    expect(parseBackup(json({ activities: [a] })).wishes).toBeNull()
+    const w = { id: 'w1', title: '想去', type: 'exhibition', latitude: 1, createdAt: 5 }
+    const parsed = parseBackup(json({ activities: [], wishes: [w, { id: 'bad' }, { ...w }] }))
+    expect(parsed.activities).toEqual([])
+    expect(parsed.wishes).toEqual([
+      {
+        id: 'w1', title: '想去', type: 'exhibition', locationName: '', address: '',
+        latitude: null, longitude: null, province: null, city: null, note: '', createdAt: 5, updatedAt: 5,
+      },
+    ])
+  })
+
   it('rejects invalid JSON and wrong shapes with readable errors', () => {
     expect(() => parseBackup('{')).toThrow('不是有效的 JSON')
     expect(() => parseBackup(json({ foo: 1 }))).toThrow('文件格式不正确')

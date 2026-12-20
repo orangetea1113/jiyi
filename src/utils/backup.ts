@@ -1,6 +1,6 @@
 import { isActivityType } from '../constants/activityTypes'
 import { isDemoActivity } from '../data/mockData'
-import type { Activity } from '../types'
+import type { Activity, Wish } from '../types'
 import { normalizeCost } from './cost'
 import { normalizeLabels } from './labels'
 
@@ -11,6 +11,8 @@ export interface ParsedBackup {
   activities: Activity[]
   /** 格式不合法而被跳过的条数（示例记录不计入，直接忽略） */
   skipped: number
+  /** 想去清单；备份里没有这一项（旧版导出、或导出时清单为空）时为 null，导入时不改动现有清单 */
+  wishes: Wish[] | null
 }
 
 const isStr = (v: unknown): v is string => typeof v === 'string'
@@ -60,9 +62,49 @@ export function toActivity(raw: unknown): Activity | null {
   }
 }
 
+/** 校验并规整想去清单中的一项：id / title / type 必须合法 */
+export function toWish(raw: unknown): Wish | null {
+  if (typeof raw !== 'object' || raw === null) return null
+  const r = raw as Record<string, unknown>
+  if (!isStr(r.id) || !r.id || !isStr(r.title) || !isActivityType(r.type)) return null
+
+  const latitude = numOrNull(r.latitude)
+  const longitude = numOrNull(r.longitude)
+  const hasCoord = latitude !== null && longitude !== null
+  const createdAt = isNum(r.createdAt) ? r.createdAt : 0
+  return {
+    id: r.id,
+    title: r.title,
+    type: r.type,
+    locationName: strOr(r.locationName),
+    address: strOr(r.address),
+    latitude: hasCoord ? latitude : null,
+    longitude: hasCoord ? longitude : null,
+    province: strOrNull(r.province),
+    city: strOrNull(r.city),
+    note: strOr(r.note),
+    createdAt,
+    updatedAt: isNum(r.updatedAt) ? r.updatedAt : createdAt,
+  }
+}
+
+/** 规整一组想去清单（备份、本地存储）：无效项与重复 id 丢弃 */
+export function toWishes(list: unknown): Wish[] {
+  if (!Array.isArray(list)) return []
+  const seen = new Set<string>()
+  const out: Wish[] = []
+  for (const raw of list) {
+    const w = toWish(raw)
+    if (!w || seen.has(w.id)) continue
+    seen.add(w.id)
+    out.push(w)
+  }
+  return out
+}
+
 /**
  * 解析备份文件内容。
- * 接受「我的 → 数据导出」生成的记录数组，也兼容 `{ activities: [...] }` 包装格式。
+ * 接受「我的 → 数据导出」生成的记录数组，或 `{ activities: [...], wishes?: [...] }` 包装格式（带想去清单时导出为后者）。
  * 文件整体格式不对时抛出带中文说明的错误。
  */
 export function parseBackup(text: string): ParsedBackup {
@@ -95,21 +137,25 @@ export function parseBackup(text: string): ParsedBackup {
     seen.add(a.id)
     activities.push(a)
   }
-  return { activities, skipped }
+  const rawWishes = Array.isArray(data) ? undefined : (data as { wishes?: unknown }).wishes
+  return { activities, skipped, wishes: Array.isArray(rawWishes) ? toWishes(rawWishes) : null }
 }
 
-export interface MergeResult {
-  activities: Activity[]
+export interface MergeResult<T = Activity> {
+  activities: T[]
   /** 需要写入存储的记录（新增 + 被更新） */
-  changed: Activity[]
+  changed: T[]
   added: number
   updated: number
 }
 
-/** 按 id 合并：新 id 追加；已存在的 id 仅当导入版本更新（updatedAt 更大）时替换 */
-export function mergeActivities(current: Activity[], incoming: Activity[]): MergeResult {
+/** 按 id 合并：新 id 追加；已存在的 id 仅当导入版本更新（updatedAt 更大）时替换（记录与想去清单共用） */
+export function mergeActivities<T extends { id: string; updatedAt: number }>(
+  current: readonly T[],
+  incoming: readonly T[],
+): MergeResult<T> {
   const byId = new Map(incoming.map((a) => [a.id, a]))
-  const updated: Activity[] = []
+  const updated: T[] = []
 
   const merged = current.map((a) => {
     const next = byId.get(a.id)

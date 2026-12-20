@@ -11,6 +11,8 @@ import ActivityDetailPage from './pages/ActivityDetailPage'
 import ProfilePage from './pages/ProfilePage'
 import PrivacyPage from './pages/PrivacyPage'
 import SearchPage from './pages/SearchPage'
+import WishListPage from './pages/WishListPage'
+import WishFormPage from './pages/WishFormPage'
 
 // 足迹地图页懒加载：d3 与地图数据仅在进入 /map 时才下载（Service Worker 会在后台预缓存，离线也能打开）
 const MapPage = lazy(() => import('./pages/MapPage'))
@@ -26,11 +28,14 @@ const ReviewPage = lazy(() => import('./pages/ReviewPage'))
  *   /profile  我的
  *
  * 全屏子页面（自带顶部导航与返回）：
- *   /activities            分类记录列表（?type= / ?location=）
- *   /activities/new        新建记录（?type= / ?from= 再记一次）
+ *   /activities            分类记录列表（?type= / ?location= / ?companion= / ?tag=）
+ *   /activities/new        新建记录（?type= / ?from= 再记一次 / ?wish= 想去清单里的一项去过了）
  *   /activities/:id        记录详情
  *   /activities/:id/edit   编辑记录
  *   /search                搜索记录（?q= / ?type=）
+ *   /wishes                想去清单
+ *   /wishes/new            添加想去
+ *   /wishes/:id/edit       编辑想去
  *   /review                年度回顾（?year=，懒加载）
  *   /privacy               隐私政策
  */
@@ -67,6 +72,9 @@ export default function App() {
           <Route path="/activities/:id" element={<ActivityDetailPage />} />
           <Route path="/activities/:id/edit" element={<ActivityFormPage />} />
           <Route path="/search" element={<SearchPage />} />
+          <Route path="/wishes" element={<WishListPage />} />
+          <Route path="/wishes/new" element={<WishFormPage />} />
+          <Route path="/wishes/:id/edit" element={<WishFormPage />} />
           <Route
             path="/review"
             element={

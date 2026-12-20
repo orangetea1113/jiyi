@@ -21,6 +21,9 @@ import { repeatFormData } from '../utils/repeat'
 import { costToInput, parseCostInput, sanitizeCostInput } from '../utils/cost'
 import { labelSuggestions } from '../utils/labels'
 import LabelInput from '../components/LabelInput'
+import { poiToastText, withLocationName, withPoi } from '../utils/locationForm'
+import { wishToActivityForm } from '../utils/wish'
+import { useWish, useWishStore } from '../store/useWishStore'
 import { toast } from '../utils/toast'
 import { confirmDanger } from '../utils/dialog'
 import { useBack } from '../hooks/useBack'
@@ -31,7 +34,7 @@ import { isStoredPhoto } from '../utils/photoRef'
 import LocationSearchField from '../components/LocationSearchField'
 import NotFoundView from '../components/NotFoundView'
 import { AMAP_CONFIGURED, type AmapPoi } from '../services/amap'
-import type { Activity, ActivityFormData, ActivityType } from '../types'
+import type { Activity, ActivityFormData, ActivityType, Wish } from '../types'
 import PageNavBar from '../components/PageNavBar'
 import TypeSelectorPopup from '../components/TypeSelectorPopup'
 
@@ -55,32 +58,46 @@ const renderDateLabel: DatePickerProps['renderLabel'] = (type, data) =>
  *
  * 外层负责解析路由：编辑不存在的记录时展示「不存在」，
  * 新建时校验 URL 中的 type（非法值回退为「其他」）；
- * ?from=<id> 表示「再记一次」，以该记录为模板（记录不存在时按普通新建处理）。
+ * ?from=<id> 表示「再记一次」，以该记录为模板（记录不存在时按普通新建处理）；
+ * ?wish=<id> 表示想去清单里的一项「去过了」，以它为模板，保存后从清单移除。
  */
 export default function ActivityFormPage() {
   const { id } = useParams()
   const [searchParams] = useSearchParams()
   const existing = useActivity(id)
   const source = useActivity(id ? undefined : (searchParams.get('from') ?? undefined))
+  const wishId = id ? null : searchParams.get('wish')
+  const wish = useWish(wishId ?? undefined)
+  const wishStatus = useWishStore((s) => s.status)
+  // 想去清单还在读取：等一下，避免先按普通新建初始化（还会询问恢复草稿）
+  if (wishId && !wish && wishStatus === 'loading') return <div className="page-loading">加载中...</div>
 
   if (id && !existing) return <NotFoundView title="编辑记录" />
 
   const rawType = searchParams.get('type')
-  const type: ActivityType = existing?.type ?? source?.type ?? (isActivityType(rawType) ? rawType : 'other')
+  const type: ActivityType =
+    existing?.type ?? source?.type ?? wish?.type ?? (isActivityType(rawType) ? rawType : 'other')
 
   // key 保证在 新建 ↔ 编辑 / 不同记录之间切换时重新初始化表单
   return (
     <ActivityForm
-      key={id ?? (source ? `repeat-${source.id}` : `new-${type}`)}
+      key={id ?? (source ? `repeat-${source.id}` : wish ? `wish-${wish.id}` : `new-${type}`)}
       existing={existing}
       source={source}
+      wish={wish}
       type={type}
     />
   )
 }
 
-function toFormData(existing: Activity | undefined, source: Activity | undefined, type: ActivityType): ActivityFormData {
+function toFormData(
+  existing: Activity | undefined,
+  source: Activity | undefined,
+  wish: Wish | undefined,
+  type: ActivityType,
+): ActivityFormData {
   if (source) return repeatFormData(source)
+  if (wish) return wishToActivityForm(wish)
   if (existing) {
     const { title, startTime, locationName, address, latitude, longitude } = existing
     const { province, city, rating, cost, companions, tags, note, photos } = existing
@@ -143,7 +160,16 @@ async function uploadPhoto(file: File): Promise<ImageUploadItem> {
   }
 }
 
-function ActivityForm({ existing, source, type }: { existing?: Activity; source?: Activity; type: ActivityType }) {
+interface ActivityFormProps {
+  existing?: Activity
+  /** 再记一次的模板记录 */
+  source?: Activity
+  /** 「去过了」的想去清单项 */
+  wish?: Wish
+  type: ActivityType
+}
+
+function ActivityForm({ existing, source, wish, type }: ActivityFormProps) {
   const navigate = useNavigate()
   const isEdit = Boolean(existing)
   const back = useBack(existing ? `/activities/${existing.id}` : '/')
@@ -152,7 +178,7 @@ function ActivityForm({ existing, source, type }: { existing?: Activity; source?
   const updateActivity = useActivityStore((s) => s.updateActivity)
 
   // 初始快照：用于脏检测（只在挂载时计算一次）
-  const [initial] = useState(() => toFormData(existing, source, type))
+  const [initial] = useState(() => toFormData(existing, source, wish, type))
   const [form, setForm] = useState(initial)
   // 照片引用（照片库 id 或内联 URL），显示用的 URL 异步读取
   const [photoRefs, setPhotoRefs] = useState(initial.photos)
@@ -254,28 +280,13 @@ function ActivityForm({ existing, source, type }: { existing?: Activity; source?
   }, [isEdit])
 
   // ── 地点：手动修改名称后，之前搜索得到的坐标不再可信 ──
-  const handleLocationInput = (value: string) => {
-    setForm((f) =>
-      AMAP_CONFIGURED && f.latitude != null
-        ? { ...f, locationName: value, latitude: null, longitude: null, province: null, city: null }
-        : { ...f, locationName: value },
-    )
-  }
+  const handleLocationInput = (value: string) => setForm((f) => withLocationName(f, value, AMAP_CONFIGURED))
 
   // 选中高德 POI → 回填坐标与省市区（地址仅在为空时填充，尊重手动输入）
   const handlePoiSelect = (poi: AmapPoi) => {
-    setForm((f) => ({
-      ...f,
-      latitude: poi.latitude,
-      longitude: poi.longitude,
-      province: poi.province || null,
-      city: poi.city || null,
-      address: f.address.trim() ? f.address : poi.address,
-    }))
-    if (poi.province) {
-      const place = poi.province === poi.city ? poi.city : `${poi.province} ${poi.city}`
-      toast.success(`已定位：${place}`)
-    }
+    setForm((f) => withPoi(f, poi))
+    const text = poiToastText(poi)
+    if (text) toast.success(text)
   }
 
   const handleBack = async () => {
@@ -315,10 +326,20 @@ function ActivityForm({ existing, source, type }: { existing?: Activity; source?
       finishedRef.current = true
       void clearDraft()
     }
-
-    toast.success(existing ? '已更新' : '已记录', 1200)
-    if (existing) back()
-    else navigate('/', { replace: true })
+    if (existing) {
+      toast.success('已更新', 1200)
+      back()
+      return
+    }
+    navigate('/', { replace: true })
+    if (wish) {
+      // 想去清单里的这一项已经去过了：离开页面后再从清单移除（否则本页会因清单变化而重新初始化）。
+      // 移除失败时 store 已提示，记录本身已保存
+      const removed = await useWishStore.getState().removeWish(wish.id)
+      toast.success(removed ? '已记录，并从想去清单移除' : '已记录', 1200)
+    } else {
+      toast.success('已记录', 1200)
+    }
   }
 
   // 点击空白区域（非输入控件）时收起软键盘
@@ -339,7 +360,7 @@ function ActivityForm({ existing, source, type }: { existing?: Activity; source?
   return (
     <div className="page page-form" onClick={handlePageClick}>
       <PageNavBar
-        title={isEdit ? '编辑记录' : source ? '再记一次' : '新建记录'}
+        title={isEdit ? '编辑记录' : source ? '再记一次' : wish ? '去过了' : '新建记录'}
         onBack={handleBack}
         rightText="保存"
         onClickRight={handleSave}

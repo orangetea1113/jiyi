@@ -2061,3 +2061,33 @@ button.review-facts__row {
 .label-suggestion:active {
   background: var(--jiyi-pressed);
 }
+
+/* ---------- 想去清单 ---------- */
+.wish-card {
+  align-items: center;
+}
+
+.wish-card__line {
+  font-size: 12px;
+  color: var(--jiyi-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wish-card__note {
+  color: var(--jiyi-text-regular);
+}
+
+.wish-card__done {
+  flex-shrink: 0;
+}
+
+.wish-form__done {
+  margin-top: 12px;
+}
+
+.wish-form__delete {
+  margin-top: 4px;
+  color: var(--jiyi-text-secondary);
+}
