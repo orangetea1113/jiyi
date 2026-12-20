@@ -2,6 +2,7 @@ import { Fragment, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { PullToRefresh, Tabs } from 'antd-mobile'
 import { useActivityStore } from '../store/useActivityStore'
+import { resolveType } from '../constants/activityTypes'
 import MonthNavigator from '../components/MonthNavigator'
 import TypeFilterBar from '../components/TypeFilterBar'
 import ActivityCard from '../components/ActivityCard'
@@ -63,7 +64,7 @@ export default function HomePage() {
   const filteredActivities = useMemo(
     () =>
       activities
-        .filter((a) => activeType === 'all' || a.type === activeType)
+        .filter((a) => activeType === 'all' || resolveType(a.type) === activeType)
         .sort((a, b) => b.startTime - a.startTime),
     [activities, activeType],
   )

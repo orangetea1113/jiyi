@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { setCustomTypes } from '../constants/activityTypes'
 import { makeActivity } from '../test/factories'
 import { availableYears, buildYearReview, defaultReviewYear } from './yearReview'
 import type { Activity } from '../types'
@@ -135,5 +136,27 @@ describe('同行人与标签', () => {
     const r = buildYearReview([makeActivity({ startTime: at(2026, 1, 1) })], 2026)
     expect(r.topCompanion).toBeNull()
     expect(r.topTag).toBeNull()
+  })
+})
+
+describe('自定义类型', () => {
+  it('计入类型分布；已删除的类型计入「其他」，总数一致', () => {
+    setCustomTypes([{ id: 'c-1', label: '演唱会', icon: '🎤', color: '#e6a23c', createdAt: 1, updatedAt: 1 }])
+    try {
+      const r = buildYearReview(
+        [
+          makeActivity({ startTime: at(2026, 1, 1), type: 'c-1' }),
+          makeActivity({ startTime: at(2026, 1, 2), type: 'c-1' }),
+          makeActivity({ startTime: at(2026, 1, 3), type: 'c-gone' }),
+        ],
+        2026,
+      )
+      expect(r.types.map((t) => [t.value, t.count])).toEqual([
+        ['c-1', 2],
+        ['other', 1],
+      ])
+    } finally {
+      setCustomTypes([])
+    }
   })
 })

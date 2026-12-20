@@ -1,4 +1,4 @@
-import { ACTIVITY_TYPES, type ActivityTypeConfig } from '../constants/activityTypes'
+import { getActivityTypes, resolveType, type ActivityTypeConfig } from '../constants/activityTypes'
 import type { Activity } from '../types'
 
 /**
@@ -78,14 +78,15 @@ export function summarizeCost(list: readonly Activity[]): CostSummary {
     count++
     const c = toCents(a.cost)
     cents += c
-    const t = byType.get(a.type) ?? { cents: 0, count: 0 }
+    const type = resolveType(a.type)
+    const t = byType.get(type) ?? { cents: 0, count: 0 }
     t.cents += c
     t.count++
-    byType.set(a.type, t)
+    byType.set(type, t)
     if (a.cost > 0 && (!max || a.cost > max.cost! || (a.cost === max.cost && a.startTime > max.startTime))) max = a
   }
 
-  const types = ACTIVITY_TYPES.flatMap((t) => {
+  const types = getActivityTypes().flatMap((t) => {
     const s = byType.get(t.value)
     return s ? [{ ...t, total: fromCents(s.cents), count: s.count }] : []
   }).sort((a, b) => b.total - a.total)

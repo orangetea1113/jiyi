@@ -1,4 +1,4 @@
-import { ACTIVITY_TYPES, type ActivityTypeConfig } from '../constants/activityTypes'
+import { getActivityTypes, resolveType, type ActivityTypeConfig } from '../constants/activityTypes'
 import { coordKey } from './location'
 import { countByProvince, countCities } from './footprint'
 import { summarizeCost, type CostSummary } from './cost'
@@ -86,7 +86,8 @@ export function buildYearReview(all: readonly Activity[], year: number): YearRev
     const d = new Date(a.startTime)
     monthly[d.getMonth()]++
     if (d.getDay() === 0 || d.getDay() === 6) weekend++
-    typeCounts.set(a.type, (typeCounts.get(a.type) ?? 0) + 1)
+    const type = resolveType(a.type)
+    typeCounts.set(type, (typeCounts.get(type) ?? 0) + 1)
 
     const name = a.locationName.trim()
     if (name) {
@@ -106,7 +107,7 @@ export function buildYearReview(all: readonly Activity[], year: number): YearRev
   const maxMonth = Math.max(...monthly)
   const busiestMonths = maxMonth > 0 ? monthly.flatMap((n, i) => (n === maxMonth ? [i] : [])) : []
 
-  const types = ACTIVITY_TYPES.map((t) => ({ ...t, count: typeCounts.get(t.value) ?? 0 }))
+  const types = getActivityTypes().map((t) => ({ ...t, count: typeCounts.get(t.value) ?? 0 }))
     .filter((t) => t.count > 0)
     .sort((a, b) => b.count - a.count) // 稳定排序：同数保持内置类型顺序
 

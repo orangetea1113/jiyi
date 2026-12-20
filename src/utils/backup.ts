@@ -1,6 +1,7 @@
 import { isActivityType } from '../constants/activityTypes'
 import { isDemoActivity } from '../data/mockData'
-import type { Activity, Wish } from '../types'
+import type { Activity, CustomType, Wish } from '../types'
+import { toCustomTypes } from './customTypes'
 import { normalizeCost } from './cost'
 import { normalizeLabels } from './labels'
 
@@ -13,6 +14,8 @@ export interface ParsedBackup {
   skipped: number
   /** 想去清单；备份里没有这一项（旧版导出、或导出时清单为空）时为 null，导入时不改动现有清单 */
   wishes: Wish[] | null
+  /** 自定义类型；备份里没有这一项时为 null，导入时不改动现有类型 */
+  types: CustomType[] | null
 }
 
 const isStr = (v: unknown): v is string => typeof v === 'string'
@@ -104,7 +107,7 @@ export function toWishes(list: unknown): Wish[] {
 
 /**
  * 解析备份文件内容。
- * 接受「我的 → 数据导出」生成的记录数组，或 `{ activities: [...], wishes?: [...] }` 包装格式（带想去清单时导出为后者）。
+ * 接受「我的 → 数据导出」生成的记录数组，或 `{ activities, wishes?, types? }` 包装格式（有想去清单或自定义类型时导出为后者）。
  * 文件整体格式不对时抛出带中文说明的错误。
  */
 export function parseBackup(text: string): ParsedBackup {
@@ -137,8 +140,13 @@ export function parseBackup(text: string): ParsedBackup {
     seen.add(a.id)
     activities.push(a)
   }
-  const rawWishes = Array.isArray(data) ? undefined : (data as { wishes?: unknown }).wishes
-  return { activities, skipped, wishes: Array.isArray(rawWishes) ? toWishes(rawWishes) : null }
+  const wrapper = Array.isArray(data) ? {} : (data as { wishes?: unknown; types?: unknown })
+  return {
+    activities,
+    skipped,
+    wishes: Array.isArray(wrapper.wishes) ? toWishes(wrapper.wishes) : null,
+    types: Array.isArray(wrapper.types) ? toCustomTypes(wrapper.types) : null,
+  }
 }
 
 export interface MergeResult<T = Activity> {

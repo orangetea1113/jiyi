@@ -1,4 +1,4 @@
-import type { ActivityType } from '../types'
+import type { ActivityType, BuiltinActivityType, CustomType } from '../types'
 
 /** 活动类型配置：标签、图标、颜色 */
 export interface ActivityTypeConfig {
@@ -8,10 +8,12 @@ export interface ActivityTypeConfig {
   color: string
   /** 浅底色：主色加 12% 透明度，深浅两种背景上都适用 */
   bg: string
+  /** 用户自定义的类型（可编辑、删除） */
+  custom?: boolean
 }
 
 /** 6 种内置活动类型 */
-export const ACTIVITY_TYPES: readonly ActivityTypeConfig[] = [
+export const BUILTIN_TYPES: readonly (ActivityTypeConfig & { value: BuiltinActivityType })[] = [
   { value: 'exhibition', label: '展览', icon: '🖼️', color: '#1989fa', bg: '#1989fa1f' },
   { value: 'performance', label: '演出', icon: '🎭', color: '#ff976a', bg: '#ff976a24' },
   { value: 'escape_room', label: '密室', icon: '🔐', color: '#7232dd', bg: '#7232dd1a' },
@@ -20,17 +22,54 @@ export const ACTIVITY_TYPES: readonly ActivityTypeConfig[] = [
   { value: 'other', label: '其他', icon: '📌', color: '#969799', bg: '#96979924' },
 ]
 
-const TYPE_MAP = new Map<string, ActivityTypeConfig>(ACTIVITY_TYPES.map((t) => [t.value, t]))
+const BUILTIN_VALUES = new Set<string>(BUILTIN_TYPES.map((t) => t.value))
 
-/** 运行时校验（URL 参数等外部输入不可信） */
+/** 自定义类型 id 的格式：c- 前缀 + 字母数字与连字符 */
+export const CUSTOM_TYPE_ID = /^c-[A-Za-z0-9-]{1,40}$/
+
+/** 主色 → 浅底色（12% 透明度） */
+export const typeBg = (color: string) => `${color}1f`
+
+const toConfig = (t: CustomType): ActivityTypeConfig => ({
+  value: t.id,
+  label: t.label,
+  icon: t.icon,
+  color: t.color,
+  bg: typeBg(t.color),
+  custom: true,
+})
+
+/*
+ * 类型注册表：内置类型 + 自定义类型（由 store/useTypeStore 在读取、修改后调用 setCustomTypes 更新）。
+ * 列表顺序：内置类型（「其他」除外）→ 自定义类型（按创建顺序）→「其他」。
+ */
+let allTypes: readonly ActivityTypeConfig[] = BUILTIN_TYPES
+let typeMap = new Map<string, ActivityTypeConfig>(allTypes.map((t) => [t.value, t]))
+
+export function setCustomTypes(custom: readonly CustomType[]) {
+  const builtin = BUILTIN_TYPES.filter((t) => t.value !== 'other')
+  allTypes = [...builtin, ...custom.map(toConfig), BUILTIN_TYPES.find((t) => t.value === 'other')!]
+  typeMap = new Map(allTypes.map((t) => [t.value, t]))
+}
+
+/** 当前所有类型（数组引用在类型变化前保持不变）；组件里用 hooks/useActivityTypes 以便变化时重新渲染 */
+export const getActivityTypes = (): readonly ActivityTypeConfig[] => allTypes
+
+/**
+ * 运行时校验（URL 参数、备份等外部输入不可信）：内置类型，或格式正确的自定义类型 id。
+ * 自定义类型不要求当前存在：导入的记录可能先于类型到达，类型被删除时记录会改归「其他」。
+ */
 export function isActivityType(value: unknown): value is ActivityType {
-  return typeof value === 'string' && TYPE_MAP.has(value)
+  return typeof value === 'string' && (BUILTIN_VALUES.has(value) || CUSTOM_TYPE_ID.test(value))
 }
 
 /** 获取类型配置（未知类型兜底为「其他」） */
 export function getTypeConfig(type: string): ActivityTypeConfig {
-  return TYPE_MAP.get(type) ?? TYPE_MAP.get('other')!
+  return typeMap.get(type) ?? typeMap.get('other')!
 }
+
+/** 统计、筛选用：不存在的类型归为「其他」，与显示一致 */
+export const resolveType = (type: string): ActivityType => getTypeConfig(type).value
 
 /** 主题色 */
 export const PRIMARY_COLOR = '#ee0a24'

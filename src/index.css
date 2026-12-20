@@ -2091,3 +2091,125 @@ button.review-facts__row {
   margin-top: 4px;
   color: var(--jiyi-text-secondary);
 }
+
+/* ---------- 自定义活动类型 ---------- */
+.type-selector__icon--add {
+  border: 1px dashed var(--jiyi-border);
+  color: var(--jiyi-text-secondary);
+}
+
+.type-editor {
+  padding: 8px 16px calc(20px + env(safe-area-inset-bottom));
+}
+
+.type-editor__preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.type-editor__tag {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.type-editor__field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.type-editor__field--top {
+  align-items: flex-start;
+}
+
+.type-editor__label {
+  flex-shrink: 0;
+  width: 2.5em;
+  font-size: 14px;
+  color: var(--jiyi-text);
+}
+
+.type-editor__field--top .type-editor__label {
+  padding-top: 6px;
+}
+
+.type-editor__icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+  gap: 6px;
+  flex: 1;
+}
+
+.type-editor__icon {
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 20px;
+  background: var(--jiyi-fill);
+  cursor: pointer;
+}
+
+.type-editor__icon.is-active {
+  border-color: var(--jiyi-primary);
+  background: var(--jiyi-primary-bg);
+}
+
+.type-editor__icon-input {
+  grid-column: span 2;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--jiyi-fill);
+  --font-size: 14px;
+  --text-align: center;
+}
+
+.type-editor__colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.type-editor__color {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.type-editor__color.is-active {
+  box-shadow: 0 0 0 2px var(--jiyi-card), 0 0 0 4px currentColor;
+  color: var(--jiyi-text);
+}
+
+.type-manage__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 18px;
+}
+
+.type-manage__empty {
+  display: block;
+  width: calc(100% - 24px);
+  margin: 0 12px;
+  padding: 16px;
+  border: 1px dashed var(--jiyi-border);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--jiyi-text-secondary);
+  background: var(--jiyi-card);
+  cursor: pointer;
+}

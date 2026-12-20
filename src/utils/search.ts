@@ -1,4 +1,4 @@
-import { getTypeConfig } from '../constants/activityTypes'
+import { getTypeConfig, resolveType } from '../constants/activityTypes'
 import type { Activity, ActivityType } from '../types'
 
 /**
@@ -153,7 +153,7 @@ export function searchActivities(
   if (keywords.length === 0) return []
   const hits: SearchHit[] = []
   for (const a of activities) {
-    if (type && a.type !== type) continue
+    if (type && resolveType(a.type) !== type) continue
     const hit = matchActivity(a, keywords, pinyin)
     if (hit) hits.push(hit)
   }

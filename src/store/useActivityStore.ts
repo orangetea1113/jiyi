@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { toast } from '../utils/toast'
-import type { Activity, ActivityFormData } from '../types'
+import type { Activity, ActivityFormData, ActivityType } from '../types'
 import { isDemoActivity, MOCK_ACTIVITIES } from '../data/mockData'
 import { mergeActivities, type ImportMode } from '../utils/backup'
 import {
@@ -26,6 +26,8 @@ interface ActivityStore {
   init: () => Promise<void>
   /** 从存储重新读取（其它标签页修改后同步、下拉刷新） */
   reload: () => Promise<void>
+  /** 把某类型的记录全部改为另一类型（删除自定义类型时用）；返回改动条数，失败返回 null */
+  retypeActivities: (from: string, to: ActivityType) => Promise<number | null>
   /** 新增记录，返回新 id；写入失败返回 null */
   addActivity: (data: ActivityFormData) => Promise<string | null>
   /** 更新记录；写入失败或记录不存在返回 false */
@@ -123,6 +125,18 @@ export const useActivityStore = create<ActivityStore>()((set, get) => ({
     } catch (err) {
       console.error('[store] 重新读取失败', err)
     }
+  },
+
+  retypeActivities: async (from, to) => {
+    const now = Date.now()
+    const changed = get()
+      .activities.filter((a) => a.type === from)
+      .map((a) => ({ ...a, type: to, updatedAt: now }))
+    if (changed.length === 0) return 0
+    if (!(await write(() => saveActivities({ put: changed })))) return null
+    const byId = new Map(changed.map((a) => [a.id, a]))
+    set((s) => ({ activities: s.activities.map((a) => byId.get(a.id) ?? a) }))
+    return changed.length
   },
 
   addActivity: async (data) => {

@@ -1,11 +1,30 @@
-/** 活动类型枚举 */
-export type ActivityType =
+/** 内置活动类型 */
+export type BuiltinActivityType =
   | 'exhibition'
   | 'performance'
   | 'escape_room'
   | 'script_kill'
   | 'sightseeing'
   | 'other'
+
+/** 自定义类型的 id（见 constants/activityTypes 的 CUSTOM_TYPE_ID） */
+export type CustomTypeId = `c-${string}`
+
+/** 活动类型：内置类型或自定义类型 id */
+export type ActivityType = BuiltinActivityType | CustomTypeId
+
+/** 用户自定义的活动类型（见 store/useTypeStore） */
+export interface CustomType {
+  id: CustomTypeId
+  /** 名称，最长 6 个字，不与其它类型重名 */
+  label: string
+  /** 一个 emoji */
+  icon: string
+  /** 主色，#rrggbb */
+  color: string
+  createdAt: number
+  updatedAt: number
+}
 
 /** 单条活动记录 */
 export interface Activity {

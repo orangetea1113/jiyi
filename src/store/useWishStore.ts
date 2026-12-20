@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { toast } from '../utils/toast'
 import { mergeActivities, toWishes, type ImportMode } from '../utils/backup'
 import { createId } from '../utils/id'
-import type { Wish, WishFormData } from '../types'
+import type { ActivityType, Wish, WishFormData } from '../types'
 import { getMeta, isQuotaError, setMeta } from './db'
 
 /**
@@ -25,6 +25,8 @@ interface WishStore {
   /** 返回被删除的项（撤销时用）；不存在或写入失败返回 null */
   removeWish: (id: string) => Promise<Wish | null>
   restoreWish: (wish: Wish) => Promise<boolean>
+  /** 把某类型的项全部改为另一类型（删除自定义类型时用） */
+  retypeWishes: (from: string, to: ActivityType) => Promise<boolean>
   /** 导入备份中的清单：合并（按 id，保留较新的）或覆盖；返回新增 / 更新条数，失败返回 null */
   importWishes: (incoming: Wish[], mode: ImportMode) => Promise<{ added: number; updated: number } | null>
 }
@@ -103,6 +105,12 @@ export const useWishStore = create<WishStore>()((set, get) => {
     },
 
     restoreWish: (wish) => commit([wish, ...get().wishes.filter((w) => w.id !== wish.id)]),
+
+    retypeWishes: async (from, to) => {
+      if (!get().wishes.some((w) => w.type === from)) return true
+      const now = Date.now()
+      return commit(get().wishes.map((w) => (w.type === from ? { ...w, type: to, updatedAt: now } : w)))
+    },
 
     importWishes: async (incoming, mode) => {
       if (mode === 'replace') {

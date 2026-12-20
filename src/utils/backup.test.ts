@@ -11,6 +11,13 @@ describe('parseBackup', () => {
     expect(parseBackup(json({ activities: [a] })).activities).toEqual([a])
   })
 
+  it('reads custom types when present; null when the backup has none', () => {
+    expect(parseBackup(json([makeActivity()])).types).toBeNull()
+    const parsed = parseBackup(json({ activities: [makeActivity({ type: 'c-1' })], types: [{ id: 'c-1', label: '演唱会', icon: '🎤', color: '#e6a23c' }, { id: 'x' }] }))
+    expect(parsed.activities[0].type).toBe('c-1')
+    expect(parsed.types?.map((t) => t.label)).toEqual(['演唱会'])
+  })
+
   it('reads the wishlist when present; null when the backup has none', () => {
     const a = makeActivity()
     expect(parseBackup(json([a])).wishes).toBeNull()

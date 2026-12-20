@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Tag } from 'antd-mobile'
 import { useActivityStore } from '../store/useActivityStore'
-import { getTypeConfig, isActivityType } from '../constants/activityTypes'
+import { getTypeConfig, isActivityType, resolveType } from '../constants/activityTypes'
 import { useBack } from '../hooks/useBack'
 import { coordKey } from '../utils/location'
 import { hasLabel, labelText } from '../utils/labels'
@@ -38,7 +38,7 @@ export default function ActivityListPage() {
       activities
         .filter(
           (a) =>
-            (!type || a.type === type) &&
+            (!type || resolveType(a.type) === type) &&
             (!location || a.locationName === location) &&
             (!coord || coordKey(a) === coord) &&
             (!companion || hasLabel(a, 'companions', companion)) &&

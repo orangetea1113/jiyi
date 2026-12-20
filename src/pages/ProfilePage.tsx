@@ -2,7 +2,9 @@ import { useMemo, useRef, useState, type ChangeEvent, type CSSProperties } from 
 import { useNavigate } from 'react-router-dom'
 import { ActionSheet, Button, List, ProgressBar, Tag } from 'antd-mobile'
 import { useActivityStore } from '../store/useActivityStore'
-import { ACTIVITY_TYPES } from '../constants/activityTypes'
+import { resolveType } from '../constants/activityTypes'
+import { useActivityTypes } from '../hooks/useActivityTypes'
+import { useTypeStore } from '../store/useTypeStore'
 import { parseBackup, type ImportMode, type ParsedBackup } from '../utils/backup'
 import { confirmDanger } from '../utils/dialog'
 import { toast } from '../utils/toast'
@@ -38,6 +40,9 @@ export default function ProfilePage() {
   const activities = useActivityStore((s) => s.activities)
   const importActivities = useActivityStore((s) => s.importActivities)
   const wishes = useWishStore((s) => s.wishes)
+  const types = useActivityTypes()
+  const customTypes = useTypeStore((s) => s.types)
+  const importTypes = useTypeStore((s) => s.importTypes)
   const importWishes = useWishStore((s) => s.importWishes)
   const { preference: themePreference } = useTheme()
   const [themeSheetVisible, setThemeSheetVisible] = useState(false)
@@ -90,6 +95,8 @@ export default function ProfilePage() {
     }
 
     const parts: string[] = []
+    // 先导入类型，记录显示时类型已存在
+    if (backup.types && backup.types.length > 0 && !(await importTypes(backup.types, 'merge'))) return
     if (hasActivities) {
       const result = await importActivities(backup.activities, mode)
       if (!result) return // 写入失败：store 已提示原因
@@ -120,15 +127,16 @@ export default function ProfilePage() {
         yearCount++
         if (d.getMonth() === thisMonth) monthCount++
       }
-      counts.set(a.type, (counts.get(a.type) ?? 0) + 1)
+      const type = resolveType(a.type)
+      counts.set(type, (counts.get(type) ?? 0) + 1)
     }
 
-    const typeCount = ACTIVITY_TYPES.map((t) => ({ ...t, count: counts.get(t.value) ?? 0 }))
+    const typeCount = types.map((t) => ({ ...t, count: counts.get(t.value) ?? 0 }))
     const maxCount = Math.max(1, ...typeCount.map((t) => t.count))
     const cost = summarizeCost(activities)
     const yearCost = summarizeCost(activities.filter((a) => new Date(a.startTime).getFullYear() === thisYear))
     return { total: activities.length, yearCount, monthCount, typeCount, maxCount, cost, yearCost }
-  }, [activities])
+  }, [activities, types])
 
   return (
     <div className="page page-profile">
@@ -149,7 +157,7 @@ export default function ProfilePage() {
             </span>
           </div>
           <div className="backup-reminder__actions">
-            <Button size="mini" color="primary" shape="rounded" onClick={() => void exportBackup(activities, wishes)}>
+            <Button size="mini" color="primary" shape="rounded" onClick={() => void exportBackup(activities, wishes, customTypes)}>
               立即备份
             </Button>
             <Button
@@ -253,11 +261,17 @@ export default function ProfilePage() {
       {/* 设置 */}
       <div className="section-title">──── 设置 ────</div>
       <List mode="card" className="profile-list">
-        <List.Item extra={`上次：${describeLastBackup(lastBackupAt)}`} onClick={() => void exportBackup(activities, wishes)}>
+        <List.Item extra={`上次：${describeLastBackup(lastBackupAt)}`} onClick={() => void exportBackup(activities, wishes, customTypes)}>
           📤 数据导出
         </List.Item>
         <List.Item extra="从备份恢复" onClick={() => fileInputRef.current?.click()}>
           📥 数据导入
+        </List.Item>
+        <List.Item
+          extra={customTypes.length ? `${customTypes.length} 个自定义` : '可自定义'}
+          onClick={() => navigate('/types')}
+        >
+          🗂️ 活动类型
         </List.Item>
         <List.Item extra={themeLabel} onClick={() => setThemeSheetVisible(true)}>
           🌓 外观

@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Button } from 'antd-mobile'
 import { useActivityStore } from './store/useActivityStore'
+import { useTypeStore } from './store/useTypeStore'
 import AppLayout from './layouts/AppLayout'
 import PageErrorBoundary from './components/PageErrorBoundary'
 import HomePage from './pages/HomePage'
@@ -13,6 +14,7 @@ import PrivacyPage from './pages/PrivacyPage'
 import SearchPage from './pages/SearchPage'
 import WishListPage from './pages/WishListPage'
 import WishFormPage from './pages/WishFormPage'
+import TypeManagePage from './pages/TypeManagePage'
 
 // 足迹地图页懒加载：d3 与地图数据仅在进入 /map 时才下载（Service Worker 会在后台预缓存，离线也能打开）
 const MapPage = lazy(() => import('./pages/MapPage'))
@@ -36,11 +38,15 @@ const ReviewPage = lazy(() => import('./pages/ReviewPage'))
  *   /wishes                想去清单
  *   /wishes/new            添加想去
  *   /wishes/:id/edit       编辑想去
+ *   /types                 活动类型管理（自定义类型）
  *   /review                年度回顾（?year=，懒加载）
  *   /privacy               隐私政策
  */
 export default function App() {
-  const status = useActivityStore((s) => s.status)
+  const activityStatus = useActivityStore((s) => s.status)
+  // 自定义类型读取失败不阻塞（相关记录暂时显示为「其他」），只等它读完，避免记录先以「其他」闪一下
+  const typesLoading = useTypeStore((s) => s.status === 'loading')
+  const status = activityStatus === 'ready' && typesLoading ? 'loading' : activityStatus
 
   // 数据加载完成前不渲染页面：避免直接打开详情页时闪现「记录不存在」
   if (status === 'loading') return <div className="page-loading">加载中...</div>
@@ -75,6 +81,7 @@ export default function App() {
           <Route path="/wishes" element={<WishListPage />} />
           <Route path="/wishes/new" element={<WishFormPage />} />
           <Route path="/wishes/:id/edit" element={<WishFormPage />} />
+          <Route path="/types" element={<TypeManagePage />} />
           <Route
             path="/review"
             element={
