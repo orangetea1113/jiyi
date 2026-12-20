@@ -5,6 +5,7 @@ import { useActivityStore } from '../store/useActivityStore'
 import { getTypeConfig, isActivityType } from '../constants/activityTypes'
 import { useBack } from '../hooks/useBack'
 import { coordKey } from '../utils/location'
+import { hasLabel, labelText } from '../utils/labels'
 import ActivityCard from '../components/ActivityCard'
 import EmptyState from '../components/EmptyState'
 import PageNavBar from '../components/PageNavBar'
@@ -13,7 +14,8 @@ import PageNavBar from '../components/PageNavBar'
  * 分类记录列表页（从「我的」或足迹地图进入）
  * URL 参数：type=活动类型（缺省/非法值视为全部）、location=地点名称、
  * coord=归一化坐标（可选，从足迹地图进入时携带，与地图聚合规则一致，区分同名不同城的地点）、
- * year=年份（可选，从年度回顾进入时携带，列表条数与回顾中的统计一致）
+ * year=年份（可选，从年度回顾进入时携带，列表条数与回顾中的统计一致）、
+ * companion=同行人、tag=标签（从详情页点击进入，不区分大小写）
  */
 export default function ActivityListPage() {
   const navigate = useNavigate()
@@ -22,6 +24,8 @@ export default function ActivityListPage() {
   const rawType = searchParams.get('type')
   const type = isActivityType(rawType) ? rawType : null
   const location = searchParams.get('location')
+  const companion = searchParams.get('companion')
+  const tag = searchParams.get('tag')
   const coord = searchParams.get('coord')
   const rawYear = searchParams.get('year')
   const year = rawYear && /^\d{4}$/.test(rawYear) ? Number(rawYear) : null
@@ -37,17 +41,23 @@ export default function ActivityListPage() {
             (!type || a.type === type) &&
             (!location || a.locationName === location) &&
             (!coord || coordKey(a) === coord) &&
+            (!companion || hasLabel(a, 'companions', companion)) &&
+            (!tag || hasLabel(a, 'tags', tag)) &&
             (!year || new Date(a.startTime).getFullYear() === year),
         )
         .sort((a, b) => b.startTime - a.startTime),
-    [activities, type, location, coord, year],
+    [activities, type, location, coord, companion, tag, year],
   )
 
   const title = location
     ? `📍 ${location}`
-    : typeCfg
-      ? `${typeCfg.icon} ${typeCfg.label}记录`
-      : '📋 全部记录'
+    : companion
+      ? `👥 和 ${companion}`
+      : tag
+        ? `🏷️ ${labelText(tag, 'tags')}`
+        : typeCfg
+          ? `${typeCfg.icon} ${typeCfg.label}记录`
+          : '📋 全部记录'
 
   return (
     <div className="page page-list">

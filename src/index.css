@@ -726,6 +726,30 @@ h1, h2, h3 {
   color: var(--jiyi-primary);
 }
 
+/* 同行人：每个名字可点击查看一起去过的记录 */
+.detail-info__labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+}
+
+.detail-info__companion {
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: var(--jiyi-primary);
+  background: none;
+  cursor: pointer;
+}
+
+.detail-info__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
 .detail-info__rating {
   display: flex;
   align-items: center;
@@ -1961,4 +1985,79 @@ button.review-facts__row {
 .privacy-content a {
   color: var(--jiyi-primary);
   word-break: break-all;
+}
+
+/* ---------- 同行人 / 标签输入（components/LabelInput） ---------- */
+.label-input__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.label-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 2px 4px 2px 10px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--jiyi-text);
+  background: var(--jiyi-fill);
+  overflow-wrap: anywhere;
+}
+
+.label-chip--link {
+  padding-right: 10px;
+  color: var(--jiyi-text-regular);
+  cursor: pointer;
+}
+
+.label-chip--link:active {
+  background: var(--jiyi-border);
+}
+
+.label-chip__remove {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--jiyi-text-secondary);
+  background: none;
+  cursor: pointer;
+}
+
+.label-input__input {
+  flex: 1;
+  min-width: 6em;
+}
+
+.label-input__suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.label-suggestion {
+  padding: 2px 10px;
+  border: 1px dashed var(--jiyi-border);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--jiyi-text-secondary);
+  background: none;
+  cursor: pointer;
+}
+
+.label-suggestion:active {
+  background: var(--jiyi-pressed);
 }

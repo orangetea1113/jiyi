@@ -212,6 +212,28 @@ export default function ReviewPage() {
                   <span className="review-facts__sub">{formatDate(review.last.startTime)}</span>
                 </Fact>
               )}
+              {review.topCompanion && (
+                <Fact
+                  icon="👥"
+                  label="最常同行"
+                  onClick={() =>
+                    navigate(`/activities?companion=${encodeURIComponent(review.topCompanion!.name)}&year=${year}`)
+                  }
+                >
+                  {review.topCompanion.name}
+                  <span className="review-facts__sub">一起去了 {review.topCompanion.count} 次</span>
+                </Fact>
+              )}
+              {review.topTag && (
+                <Fact
+                  icon="🏷️"
+                  label="常用标签"
+                  onClick={() => navigate(`/activities?tag=${encodeURIComponent(review.topTag!.name)}&year=${year}`)}
+                >
+                  #{review.topTag.name}
+                  <span className="review-facts__sub">用了 {review.topTag.count} 次</span>
+                </Fact>
+              )}
               <Fact icon="📆" label="周末出门">
                 {weekendPct}% 的活动在周末
                 <span className="review-facts__sub">

@@ -19,6 +19,8 @@ import { formatDateTime, formatRelative } from '../utils/date'
 import { clearDraft, loadDraft, saveDraft } from '../utils/draft'
 import { repeatFormData } from '../utils/repeat'
 import { costToInput, parseCostInput, sanitizeCostInput } from '../utils/cost'
+import { labelSuggestions } from '../utils/labels'
+import LabelInput from '../components/LabelInput'
 import { toast } from '../utils/toast'
 import { confirmDanger } from '../utils/dialog'
 import { useBack } from '../hooks/useBack'
@@ -81,10 +83,10 @@ function toFormData(existing: Activity | undefined, source: Activity | undefined
   if (source) return repeatFormData(source)
   if (existing) {
     const { title, startTime, locationName, address, latitude, longitude } = existing
-    const { province, city, rating, cost, note, photos } = existing
+    const { province, city, rating, cost, companions, tags, note, photos } = existing
     return {
       title, type: existing.type, startTime, locationName, address, latitude, longitude,
-      province, city, rating, cost, note, photos,
+      province, city, rating, cost, companions, tags, note, photos,
     }
   }
   const now = new Date()
@@ -101,6 +103,8 @@ function toFormData(existing: Activity | undefined, source: Activity | undefined
     city: null,
     rating: 0,
     cost: null,
+    companions: [],
+    tags: [],
     note: '',
     photos: [],
   }
@@ -116,9 +120,11 @@ const normalize = (form: ActivityFormData): ActivityFormData => ({
 })
 
 const isSameForm = (a: ActivityFormData, b: ActivityFormData) =>
-  (Object.keys(a) as (keyof ActivityFormData)[]).every((k) =>
-    k === 'photos' ? a.photos.join('\n') === b.photos.join('\n') : a[k] === b[k],
-  )
+  (Object.keys(a) as (keyof ActivityFormData)[]).every((k) => {
+    const x = a[k]
+    const y = b[k]
+    return Array.isArray(x) && Array.isArray(y) ? x.join('\n') === y.join('\n') : x === y
+  })
 
 /** 压缩并存入照片库；extra 保存照片引用（id），url / thumbnailUrl 仅用于显示 */
 async function uploadPhoto(file: File): Promise<ImageUploadItem> {
@@ -142,6 +148,7 @@ function ActivityForm({ existing, source, type }: { existing?: Activity; source?
   const isEdit = Boolean(existing)
   const back = useBack(existing ? `/activities/${existing.id}` : '/')
   const addActivity = useActivityStore((s) => s.addActivity)
+  const allActivities = useActivityStore((s) => s.activities)
   const updateActivity = useActivityStore((s) => s.updateActivity)
 
   // 初始快照：用于脏检测（只在挂载时计算一次）
@@ -406,6 +413,24 @@ function ActivityForm({ existing, source, type }: { existing?: Activity; source?
             clearable
           />
         </List.Item>
+
+        <LabelInput
+          field="companions"
+          title="同行人"
+          placeholder="和谁一起？用逗号分隔"
+          value={form.companions}
+          onChange={(v) => setField('companions', v)}
+          suggestions={labelSuggestions(allActivities, 'companions', form.companions)}
+        />
+
+        <LabelInput
+          field="tags"
+          title="标签"
+          placeholder="如 二刷、约会，空格分隔"
+          value={form.tags}
+          onChange={(v) => setField('tags', v)}
+          suggestions={labelSuggestions(allActivities, 'tags', form.tags)}
+        />
 
         <List.Item title="我的感受">
           <TextArea

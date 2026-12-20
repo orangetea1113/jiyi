@@ -20,7 +20,7 @@ interface ActivityCardProps {
   pinyin?: PinyinMatcher | null
 }
 
-const SNIPPET_ICON: Record<SearchSnippet['field'], string> = { location: '📍', note: '📝' }
+const SNIPPET_ICON: Record<SearchSnippet['field'], string> = { location: '📍', companions: '👥', tags: '🏷️', note: '📝' }
 
 /**
  * 记录卡片（首页列表、日历当日列表、分类列表、搜索结果共用）

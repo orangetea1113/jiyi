@@ -2,6 +2,7 @@ import { isActivityType } from '../constants/activityTypes'
 import { isDemoActivity } from '../data/mockData'
 import type { Activity } from '../types'
 import { normalizeCost } from './cost'
+import { normalizeLabels } from './labels'
 
 /** 导入方式：合并（按 id 去重，保留较新的版本）/ 覆盖（替换全部现有记录） */
 export type ImportMode = 'merge' | 'replace'
@@ -50,6 +51,8 @@ export function toActivity(raw: unknown): Activity | null {
     city: strOrNull(r.city),
     rating,
     cost: normalizeCost(r.cost),
+    companions: normalizeLabels(r.companions, 'companions'),
+    tags: normalizeLabels(r.tags, 'tags'),
     note: strOr(r.note),
     photos: Array.isArray(r.photos) ? r.photos.filter(isStr) : [],
     createdAt,

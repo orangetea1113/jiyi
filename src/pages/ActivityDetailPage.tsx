@@ -12,6 +12,7 @@ import { usePhotoUrls } from '../hooks/usePhotoUrls'
 import { addressText, amapNavigationUrl, amapViewUrl } from '../utils/mapLinks'
 import { copyText } from '../utils/clipboard'
 import { formatCost } from '../utils/cost'
+import { labelText } from '../utils/labels'
 import { toast } from '../utils/toast'
 
 type Action = ActionSheetProps['actions'][number]
@@ -20,7 +21,7 @@ type Action = ActionSheetProps['actions'][number]
  * 记录详情页
  * - NavBar：返回 + 编辑
  * - 照片轮播（左右滑动，点击全屏预览当前图）
- * - 类型标签 + 标题 + 时间 + 地点 + 花费 + 评分 + 感受
+ * - 类型标签 + 标题 + 时间 + 地点 + 花费 + 同行人 + 标签 + 评分 + 感受（同行人、标签可点击查看相关记录）
  * - 点击地点：在高德地图中查看 / 导航 / 复制地址
  * - 再记一次：以本条为模板新建（沿用类型、名称、地点）
  * - 删除（底部提示条可撤销）
@@ -111,7 +112,36 @@ export default function ActivityDetailPage() {
             </button>
           )}
           {activity.cost !== null && <div>💰 {formatCost(activity.cost)}</div>}
+          {activity.companions.length > 0 && (
+            <div className="detail-info__labels">
+              👥 和
+              {activity.companions.map((name) => (
+                <button
+                  type="button"
+                  key={name}
+                  className="detail-info__companion"
+                  onClick={() => navigate(`/activities?companion=${encodeURIComponent(name)}`)}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
+        {activity.tags.length > 0 && (
+          <div className="detail-info__tags">
+            {activity.tags.map((name) => (
+              <button
+                type="button"
+                key={name}
+                className="label-chip label-chip--link"
+                onClick={() => navigate(`/activities?tag=${encodeURIComponent(name)}`)}
+              >
+                {labelText(name, 'tags')}
+              </button>
+            ))}
+          </div>
+        )}
         {activity.rating > 0 && (
           <div className="detail-info__rating">
             <Rate className="detail-info__rate" value={activity.rating} readOnly />

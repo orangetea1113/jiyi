@@ -46,22 +46,25 @@ describe('首次启动', () => {
     expect(localStorage.getItem('ji-yi-store')).toBeNull()
   })
 
-  it('旧记录没有花费字段：读取时补为 null', async () => {
+  it('旧记录没有花费、同行人、标签字段：读取时补齐', async () => {
     const legacy = makeActivity({ id: 'old-1' }) as Partial<ReturnType<typeof makeActivity>>
     delete legacy.cost
+    delete legacy.companions
+    delete legacy.tags
     localStorage.setItem('ji-yi-store', JSON.stringify({ state: { activities: [legacy] }, version: 2 }))
 
     const first = await launch()
-    expect(first.state().activities[0].cost).toBeNull()
+    expect(first.state().activities[0]).toMatchObject({ cost: null, companions: [], tags: [] })
 
     // 直接写入数据库的旧结构记录，重新启动后同样补齐
     const raw = makeActivity({ id: 'old-2' }) as Partial<ReturnType<typeof makeActivity>>
     delete raw.cost
+    delete raw.tags
     const idb = await (await import('idb')).openDB('ji-yi')
     await idb.put('activities', raw)
     idb.close()
     const second = await launch()
-    expect(second.state().activities.find((a) => a.id === 'old-2')?.cost).toBeNull()
+    expect(second.state().activities.find((a) => a.id === 'old-2')).toMatchObject({ cost: null, tags: [] })
   })
 
   it('用户删光记录后再次启动，不会重新写入示例数据', async () => {

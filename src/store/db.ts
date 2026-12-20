@@ -86,8 +86,11 @@ export async function loadActivities(): Promise<Activity[]> {
   return (await getDB()).getAll('activities').then((list) => list.map(withDefaults))
 }
 
-/** 补齐后来新增的字段（旧记录里没有，不必为此升级数据库）：cost */
-export const withDefaults = (a: Activity): Activity => (a.cost === undefined ? { ...a, cost: null } : a)
+/** 补齐后来新增的字段（旧记录里没有，不必为此升级数据库）：cost、companions、tags */
+export const withDefaults = (a: Activity): Activity =>
+  a.cost === undefined || a.companions === undefined || a.tags === undefined
+    ? { ...a, cost: a.cost ?? null, companions: a.companions ?? [], tags: a.tags ?? [] }
+    : a
 
 /** 一次写入涉及的记录与照片 */
 export interface Changes {

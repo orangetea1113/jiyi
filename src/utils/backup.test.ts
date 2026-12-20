@@ -64,6 +64,8 @@ describe('parseBackup', () => {
       city: null,
       rating: 5,
       cost: null, // 旧版导出没有花费
+      companions: [],
+      tags: [],
       note: '',
       photos: ['data:image/jpeg;base64,xx'],
       createdAt: 1000, // 缺省时回落到 startTime
@@ -79,6 +81,13 @@ describe('parseBackup', () => {
     expect(parse(9.999)).toBe(10)
     expect(parse(-5)).toBeNull()
     expect(parse('128')).toBeNull()
+  })
+
+  it('normalizes companions and tags', () => {
+    const base = makeActivity()
+    const [a] = parseBackup(json([{ ...base, companions: [' 小明 ', '小明', 3], tags: ['#二刷', ''] }])).activities
+    expect(a.companions).toEqual(['小明'])
+    expect(a.tags).toEqual(['二刷'])
   })
 
   it('rounds and clamps rating into 0-5', () => {

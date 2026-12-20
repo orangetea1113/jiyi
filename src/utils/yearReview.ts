@@ -2,6 +2,7 @@ import { ACTIVITY_TYPES, type ActivityTypeConfig } from '../constants/activityTy
 import { coordKey } from './location'
 import { countByProvince, countCities } from './footprint'
 import { summarizeCost, type CostSummary } from './cost'
+import { countLabels } from './labels'
 import type { Activity } from '../types'
 
 /**
@@ -57,11 +58,20 @@ export interface YearReview {
   /** 照片墙：每条记录取第一张，按时间倒序，最多 9 张 */
   /** 照片墙：src 为照片引用（见 utils/photoRef），显示时再解析为 URL */
   photos: { activityId: string; src: string; title: string }[]
+  /** 一起去得最多的同行人（并列取最近一起去的）；全年都没填同行人时为 null */
+  topCompanion: { name: string; count: number } | null
+  /** 用得最多的标签（规则同上） */
+  topTag: { name: string; count: number } | null
   /** 花费统计（只计填写了花费的记录）；不放进分享海报 */
   cost: CostSummary
 }
 
 const yearOf = (a: Activity) => new Date(a.startTime).getFullYear()
+
+function topLabel(list: readonly Activity[], field: 'companions' | 'tags') {
+  const top = countLabels(list, field)[0]
+  return top ? { name: top.name, count: top.count } : null
+}
 
 export function buildYearReview(all: readonly Activity[], year: number): YearReview {
   const list = all.filter((a) => yearOf(a) === year).sort((a, b) => a.startTime - b.startTime)
@@ -141,6 +151,8 @@ export function buildYearReview(all: readonly Activity[], year: number): YearRev
     weekendShare: list.length ? weekend / list.length : 0,
     newProvinces,
     photos,
+    topCompanion: topLabel(list, 'companions'),
+    topTag: topLabel(list, 'tags'),
     cost: summarizeCost(list),
   }
 }

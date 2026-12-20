@@ -117,3 +117,23 @@ describe('buildYearReview', () => {
     expect(empty).toMatchObject({ total: 0, cities: 0, provinces: 0, places: 0, busiestMonths: [], busiestCount: 0, types: [], topPlace: null, topRated: [], first: null, last: null, weekendShare: 0, newProvinces: [], photos: [] })
   })
 })
+
+describe('同行人与标签', () => {
+  it('取当年一起去得最多的同行人和用得最多的标签，不计往年', () => {
+    const records = [
+      makeActivity({ startTime: at(2025, 5, 1), companions: ['小红'], tags: ['旧'] }),
+      makeActivity({ startTime: at(2025, 6, 1), companions: ['小红'], tags: ['旧'] }),
+      makeActivity({ startTime: at(2026, 1, 1), companions: ['小明', '小红'], tags: ['二刷'] }),
+      makeActivity({ startTime: at(2026, 2, 1), companions: ['小明'], tags: ['二刷', '约会'] }),
+    ]
+    const r = buildYearReview(records, 2026)
+    expect(r.topCompanion).toEqual({ name: '小明', count: 2 })
+    expect(r.topTag).toEqual({ name: '二刷', count: 2 })
+  })
+
+  it('没有填写时为 null', () => {
+    const r = buildYearReview([makeActivity({ startTime: at(2026, 1, 1) })], 2026)
+    expect(r.topCompanion).toBeNull()
+    expect(r.topTag).toBeNull()
+  })
+})

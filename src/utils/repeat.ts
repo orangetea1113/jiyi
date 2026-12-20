@@ -3,8 +3,8 @@ import type { Activity, ActivityFormData } from '../types'
 /**
  * 「再记一次」：以已有记录为模板新建
  *
- * 沿用类型、名称与地点（含坐标、省市，足迹地图可直接使用）；
- * 时间取当前时间，评分、花费、感受、照片属于那一次的体验，留空。
+ * 沿用类型、名称、地点（含坐标、省市，足迹地图可直接使用）与标签；
+ * 时间取当前时间，评分、花费、同行人、感受、照片属于那一次的体验，留空。
  */
 export function repeatFormData(source: Activity, now = Date.now()): ActivityFormData {
   const startTime = new Date(now)
@@ -21,6 +21,8 @@ export function repeatFormData(source: Activity, now = Date.now()): ActivityForm
     city: source.city,
     rating: 0,
     cost: null,
+    companions: [],
+    tags: [...source.tags],
     note: '',
     photos: [],
   }

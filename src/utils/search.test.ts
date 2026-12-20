@@ -74,6 +74,15 @@ describe('matchActivity snippet', () => {
   it('prefers the first non-title keyword for the snippet', () => {
     expect(matchActivity(a, ['三星堆', '成都'])?.snippet?.field).toBe('note')
   })
+  it('matches companions and tags (case-insensitive, pinyin) and shows them as the snippet', () => {
+    const b = makeActivity({ title: '展', companions: ['小林', 'Tom'], tags: ['二刷', '约会'] })
+    expect(matchActivity(b, ['tom'])?.snippet).toEqual({ field: 'companions', text: '小林、Tom' })
+    expect(matchActivity(b, ['约会'])?.snippet).toEqual({ field: 'tags', text: '#二刷 #约会' })
+    const pinyin = (text: string, k: string): [number, number] | false =>
+      text === '二刷' && k === 'ershua' ? [0, 1] : false
+    expect(matchActivity(b, ['ershua'], pinyin)?.snippet?.field).toBe('tags')
+    expect(matchActivity(b, ['小红'])).toBeNull()
+  })
 })
 
 describe('locationText', () => {
