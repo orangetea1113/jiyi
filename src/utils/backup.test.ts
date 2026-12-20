@@ -63,11 +63,22 @@ describe('parseBackup', () => {
       province: null,
       city: null,
       rating: 5,
+      cost: null, // 旧版导出没有花费
       note: '',
       photos: ['data:image/jpeg;base64,xx'],
       createdAt: 1000, // 缺省时回落到 startTime
       updatedAt: 1000, // 缺省时回落到 createdAt
     })
+  })
+
+  it('keeps valid cost (0 = free) and drops invalid values', () => {
+    const base = makeActivity()
+    const parse = (cost: unknown) => parseBackup(json([{ ...base, cost }])).activities[0].cost
+    expect(parse(128)).toBe(128)
+    expect(parse(0)).toBe(0)
+    expect(parse(9.999)).toBe(10)
+    expect(parse(-5)).toBeNull()
+    expect(parse('128')).toBeNull()
   })
 
   it('rounds and clamps rating into 0-5', () => {

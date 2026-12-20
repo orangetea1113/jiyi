@@ -9,6 +9,7 @@ import {
   loadActivities,
   replaceActivities,
   saveActivities,
+  withDefaults,
 } from './db'
 import { clearLegacyStore, readLegacyStore } from './legacy'
 import { forgetPhotos } from './photos'
@@ -82,7 +83,7 @@ async function write(op: () => Promise<void>, removedPhotos: readonly string[] =
 async function loadInitial(): Promise<Activity[]> {
   if (await isInitialized()) return loadActivities()
 
-  const legacy = readLegacyStore()
+  const legacy = readLegacyStore()?.map(withDefaults) ?? null
   // 旧版记录内联着 dataURL 照片：转存到照片库
   const { activities: initial, photos } = externalizePhotos(legacy ?? MOCK_ACTIVITIES)
   await replaceActivities(initial, { putPhotos: photos })

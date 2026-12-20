@@ -18,6 +18,7 @@ import { getTypeConfig, isActivityType } from '../constants/activityTypes'
 import { formatDateTime, formatRelative } from '../utils/date'
 import { clearDraft, loadDraft, saveDraft } from '../utils/draft'
 import { repeatFormData } from '../utils/repeat'
+import { costToInput, parseCostInput, sanitizeCostInput } from '../utils/cost'
 import { toast } from '../utils/toast'
 import { confirmDanger } from '../utils/dialog'
 import { useBack } from '../hooks/useBack'
@@ -80,10 +81,10 @@ function toFormData(existing: Activity | undefined, source: Activity | undefined
   if (source) return repeatFormData(source)
   if (existing) {
     const { title, startTime, locationName, address, latitude, longitude } = existing
-    const { province, city, rating, note, photos } = existing
+    const { province, city, rating, cost, note, photos } = existing
     return {
       title, type: existing.type, startTime, locationName, address, latitude, longitude,
-      province, city, rating, note, photos,
+      province, city, rating, cost, note, photos,
     }
   }
   const now = new Date()
@@ -99,6 +100,7 @@ function toFormData(existing: Activity | undefined, source: Activity | undefined
     province: null,
     city: null,
     rating: 0,
+    cost: null,
     note: '',
     photos: [],
   }
@@ -159,6 +161,9 @@ function ActivityForm({ existing, source, type }: { existing?: Activity; source?
   const handlePhotosChange = (items: ImageUploadItem[]) =>
     setPhotoRefs(items.map((it) => it.extra as string).filter(Boolean))
 
+  // 花费输入框的原始文本（允许「12.」这样的中间状态），保存时再解析
+  const [costText, setCostText] = useState(() => costToInput(initial.cost))
+
   const typeCfg = getTypeConfig(form.type)
 
   const [pickerVisible, setPickerVisible] = useState(false)
@@ -168,7 +173,7 @@ function ActivityForm({ existing, source, type }: { existing?: Activity; source?
   const setField = <K extends keyof ActivityFormData>(key: K, value: ActivityFormData[K]) =>
     setForm((f) => ({ ...f, [key]: value }))
 
-  const current = normalize({ ...form, photos: photoRefs })
+  const current = normalize({ ...form, photos: photoRefs, cost: parseCostInput(costText) })
   const isDirty = !isSameForm(current, normalize(initial))
 
   // ── 草稿（仅新建）：见 utils/draft ──
@@ -196,6 +201,7 @@ function ActivityForm({ existing, source, type }: { existing?: Activity; source?
         if (restore) {
           setForm(draft.data)
           setPhotoRefs(draft.data.photos)
+          setCostText(costToInput(draft.data.cost))
         } else {
           await clearDraft()
         }
@@ -218,8 +224,8 @@ function ActivityForm({ existing, source, type }: { existing?: Activity; source?
       if (!finishedRef.current) void saveDraft(current)
     }, 800)
     return () => clearTimeout(timer)
-    // current 每次渲染都是新对象，依赖其来源 form / photoRefs 即可
-  }, [isEdit, draftChecked, isDirty, form, photoRefs])
+    // current 每次渲染都是新对象，依赖其来源 form / photoRefs / costText 即可
+  }, [isEdit, draftChecked, isDirty, form, photoRefs, costText])
 
   // 切到后台（去选照片、切换应用）或离开页面（如系统返回手势）时立即写入，不等防抖
   useEffect(() => {
@@ -389,6 +395,16 @@ function ActivityForm({ existing, source, type }: { existing?: Activity; source?
 
         <List.Item prefix="我的评分">
           <Rate className="form-rate" value={form.rating} onChange={(v) => setField('rating', v)} />
+        </List.Item>
+
+        <List.Item prefix="花费" extra="元" className="form-list__cost">
+          <Input
+            placeholder="选填，免费填 0"
+            inputMode="decimal"
+            value={costText}
+            onChange={(v) => setCostText(sanitizeCostInput(v))}
+            clearable
+          />
         </List.Item>
 
         <List.Item title="我的感受">

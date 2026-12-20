@@ -11,6 +11,7 @@ import PageNavBar from '../components/PageNavBar'
 import { usePhotoUrls } from '../hooks/usePhotoUrls'
 import { addressText, amapNavigationUrl, amapViewUrl } from '../utils/mapLinks'
 import { copyText } from '../utils/clipboard'
+import { formatCost } from '../utils/cost'
 import { toast } from '../utils/toast'
 
 type Action = ActionSheetProps['actions'][number]
@@ -19,7 +20,7 @@ type Action = ActionSheetProps['actions'][number]
  * 记录详情页
  * - NavBar：返回 + 编辑
  * - 照片轮播（左右滑动，点击全屏预览当前图）
- * - 类型标签 + 标题 + 时间 + 地点 + 评分 + 感受
+ * - 类型标签 + 标题 + 时间 + 地点 + 花费 + 评分 + 感受
  * - 点击地点：在高德地图中查看 / 导航 / 复制地址
  * - 再记一次：以本条为模板新建（沿用类型、名称、地点）
  * - 删除（底部提示条可撤销）
@@ -109,6 +110,7 @@ export default function ActivityDetailPage() {
               <span className="detail-info__location-action">地图 ›</span>
             </button>
           )}
+          {activity.cost !== null && <div>💰 {formatCost(activity.cost)}</div>}
         </div>
         {activity.rating > 0 && (
           <div className="detail-info__rating">

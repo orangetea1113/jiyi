@@ -6,6 +6,7 @@ import { useBack } from '../hooks/useBack'
 import { usePhotoUrls } from '../hooks/usePhotoUrls'
 import { getPhotoUrl } from '../store/photos'
 import { formatDate } from '../utils/date'
+import { formatAmount, formatCost } from '../utils/cost'
 import { availableYears, buildYearReview, defaultReviewYear } from '../utils/yearReview'
 import PageNavBar from '../components/PageNavBar'
 import EmptyState from '../components/EmptyState'
@@ -141,6 +142,41 @@ export default function ReviewPage() {
               ))}
             </div>
           </ReviewCard>
+
+          {review.cost.count > 0 && (
+            <ReviewCard title="花费">
+              <div className="review-cost">
+                <span className="review-cost__total">{formatAmount(review.cost.total)}</span>
+                <span className="review-cost__sub">
+                  平均每场 {formatAmount(review.cost.average)} · {review.cost.count} 场填写了花费
+                </span>
+              </div>
+              <div className="review-types">
+                {review.cost.types.map((t) => (
+                  <div key={t.value} className="review-types__row review-types__row--amount">
+                    <span className="review-types__label">
+                      {t.icon} {t.label}
+                    </span>
+                    <span className="review-types__track">
+                      <span
+                        className="review-types__bar"
+                        style={{ width: `${(t.total / Math.max(review.cost.types[0].total, 1)) * 100}%` }}
+                      />
+                    </span>
+                    <span className="review-types__count">{formatAmount(t.total)}</span>
+                  </div>
+                ))}
+              </div>
+              {review.cost.max && (
+                <ul className="review-facts review-cost__facts">
+                  <Fact icon="💰" label="最贵一场" onClick={() => navigate(`/activities/${review.cost.max!.id}`)}>
+                    {review.cost.max.title}
+                    <span className="review-facts__sub">{formatCost(review.cost.max.cost!)}</span>
+                  </Fact>
+                </ul>
+              )}
+            </ReviewCard>
+          )}
 
           <ReviewCard title="年度之最">
             <ul className="review-facts">

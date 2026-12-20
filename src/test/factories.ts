@@ -18,6 +18,7 @@ export function makeActivity(overrides: Partial<Activity> = {}): Activity {
     province: '上海市',
     city: '上海市',
     rating: 4,
+    cost: null,
     note: '',
     photos: [],
     createdAt: t,

@@ -8,6 +8,7 @@ import { confirmDanger } from '../utils/dialog'
 import { toast } from '../utils/toast'
 import { APP_VERSION_LABEL, feedbackIssueUrl } from '../constants/app'
 import { copyText } from '../utils/clipboard'
+import { formatAmount, summarizeCost } from '../utils/cost'
 import { exportBackup } from '../store/exportBackup'
 import { useBackupReminder, useBackupState } from '../hooks/useBackupReminder'
 import { describeLastBackup, snoozeBackupReminder, SNOOZE_DAYS } from '../utils/backupReminder'
@@ -27,6 +28,7 @@ const IMPORT_ACTIONS: { key: ImportMode; text: string; description: string; dang
  * - 统计卡片：总计/今年/本月
  * - 年度回顾入口
  * - 类型分布进度条（各类型占比可视化）
+ * - 花费：统计卡片显示今年 / 累计花费，花费分布按类型汇总（只计填写了花费的记录）
  * - 分类管理列表：点击跳转到筛选列表页
  * - 设置入口：数据导出 / 导入、意见反馈（GitHub Issues）、隐私政策
  */
@@ -109,7 +111,9 @@ export default function ProfilePage() {
 
     const typeCount = ACTIVITY_TYPES.map((t) => ({ ...t, count: counts.get(t.value) ?? 0 }))
     const maxCount = Math.max(1, ...typeCount.map((t) => t.count))
-    return { total: activities.length, yearCount, monthCount, typeCount, maxCount }
+    const cost = summarizeCost(activities)
+    const yearCost = summarizeCost(activities.filter((a) => new Date(a.startTime).getFullYear() === thisYear))
+    return { total: activities.length, yearCount, monthCount, typeCount, maxCount, cost, yearCost }
   }, [activities])
 
   return (
@@ -154,6 +158,11 @@ export default function ProfilePage() {
         <div className="stat-card__sub">
           📅 今年 {stats.yearCount} 场 · 本月 {stats.monthCount} 场
         </div>
+        {stats.cost.count > 0 && (
+          <div className="stat-card__sub">
+            💰 今年花费 {formatAmount(stats.yearCost.total)} · 累计 {formatAmount(stats.cost.total)}
+          </div>
+        )}
       </div>
 
       {/* 年度回顾入口 */}
@@ -180,6 +189,32 @@ export default function ProfilePage() {
           </div>
         ))}
       </div>
+
+      {/* 花费分布：有填写花费的记录时才显示 */}
+      {stats.cost.count > 0 && (
+        <>
+          <div className="section-title">💰 花费分布</div>
+          <div className="type-dist">
+            {stats.cost.types.map((t) => (
+              <div key={t.value} className="type-dist__row" onClick={() => navigate(`/activities?type=${t.value}`)}>
+                <span className="type-dist__label">
+                  {t.icon} {t.label}
+                </span>
+                <div className="type-dist__bar">
+                  <ProgressBar
+                    percent={(t.total / Math.max(stats.cost.types[0].total, 1)) * 100}
+                    style={{ '--fill-color': t.color, '--track-width': '8px' } as CSSProperties}
+                  />
+                </div>
+                <span className="type-dist__count type-dist__amount">{formatAmount(t.total)}</span>
+              </div>
+            ))}
+            <div className="type-dist__note">
+              平均每场 {formatAmount(stats.cost.average)} · {stats.cost.count} 场填写了花费
+            </div>
+          </div>
+        </>
+      )}
 
       {/* 分类管理 */}
       <div className="section-title">──── 分类管理 ────</div>

@@ -22,6 +22,8 @@ export interface Activity {
   /** 城市名（来自高德 POI 的 cityname） */
   city: string | null
   rating: number // 0 表示未评分，1-5 为有效评分
+  /** 花费（元，最多两位小数）：0 表示免费，null 表示没有填写。见 utils/cost */
+  cost: number | null
   note: string
   /**
    * 照片引用：照片库（IndexedDB photos 存储）中的 id，

@@ -1,6 +1,7 @@
 import { ACTIVITY_TYPES, type ActivityTypeConfig } from '../constants/activityTypes'
 import { coordKey } from './location'
 import { countByProvince, countCities } from './footprint'
+import { summarizeCost, type CostSummary } from './cost'
 import type { Activity } from '../types'
 
 /**
@@ -56,6 +57,8 @@ export interface YearReview {
   /** 照片墙：每条记录取第一张，按时间倒序，最多 9 张 */
   /** 照片墙：src 为照片引用（见 utils/photoRef），显示时再解析为 URL */
   photos: { activityId: string; src: string; title: string }[]
+  /** 花费统计（只计填写了花费的记录）；不放进分享海报 */
+  cost: CostSummary
 }
 
 const yearOf = (a: Activity) => new Date(a.startTime).getFullYear()
@@ -138,5 +141,6 @@ export function buildYearReview(all: readonly Activity[], year: number): YearRev
     weekendShare: list.length ? weekend / list.length : 0,
     newProvinces,
     photos,
+    cost: summarizeCost(list),
   }
 }
