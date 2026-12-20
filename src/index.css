@@ -1252,6 +1252,13 @@ h1, h2, h3 {
   padding: 24px 0 32px;
 }
 
+.profile-footer__version {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
 /* ---------- 列表页 ---------- */
 .list-summary {
   padding: 10px 16px;

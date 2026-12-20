@@ -1,6 +1,6 @@
 import { useBack } from '../hooks/useBack'
 import PageNavBar from '../components/PageNavBar'
-import { FEEDBACK_URL } from '../constants/app'
+import { APP_VERSION_LABEL, FEEDBACK_URL } from '../constants/app'
 
 /**
  * 隐私政策页（04 文档页面 5 设置入口跳转目标）
@@ -39,7 +39,9 @@ export default function PrivacyPage() {
           提交反馈（也可从「我的 → 意见反馈」进入）。Issue 内容公开可见，请不要在其中填写手机号、住址等个人信息。
         </p>
 
-        <p className="privacy-content__note">本政策可能随版本更新而调整，以最新版本为准。</p>
+        <p className="privacy-content__note">
+          本政策可能随版本更新而调整，以最新版本为准。当前版本：{APP_VERSION_LABEL}
+        </p>
       </div>
     </div>
   )

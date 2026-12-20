@@ -123,3 +123,5 @@ pwa-assets.config.ts        PWA 图标生成配置
   - 部署要求（GitHub Pages 已满足）：HTTPS（localhost 除外）；未知路径回退到 `index.html`；`sw.js` 与 `index.html` 不要设置长缓存
     （`Cache-Control: no-cache`），否则用户收不到新版本。`assets/` 下带哈希的文件可以长期缓存。
   - Service Worker 只在生产构建中启用，开发时（`npm run dev`）不注册；调试请用 `npm run build && npm run preview`。
+- 版本号：构建时由 `vite.config.ts` 注入最近一次提交的日期与短 hash（如 `2026.12.19 · bff39d5`，有未提交改动时带 `-dirty`），
+  显示在「我的」页底部（点击复制）与隐私政策页，「意见反馈」新建的 Issue 正文会预先带上版本号。

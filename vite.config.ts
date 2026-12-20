@@ -1,11 +1,37 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { execSync } from 'node:child_process'
 
 const THEME_COLOR = '#ee0a24'
 
+/**
+ * 版本信息：取最近一次提交的日期（提交者本地时区，不受构建机时区影响）与短 hash。
+ * 不在 git 仓库里（如下载的源码包）时版本取构建当天，hash 为空。
+ */
+function buildInfo() {
+  const git = (cmd: string) => execSync(`git ${cmd}`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  try {
+    const version = git('log -1 --format=%cd --date=format:%Y.%m.%d')
+    const commit = git('rev-parse --short HEAD')
+    const dirty = git('status --porcelain --untracked-files=no') !== ''
+    return { version, commit: dirty ? `${commit}-dirty` : commit }
+  } catch {
+    const d = new Date()
+    const pad = (n: number) => String(n).padStart(2, '0')
+    return { version: `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`, commit: '' }
+  }
+}
+
+const BUILD_INFO = buildInfo()
+
 // https://vite.dev/config/
 export default defineConfig({
+  // 见 src/buildInfo.d.ts
+  define: {
+    __APP_VERSION__: JSON.stringify(BUILD_INFO.version),
+    __APP_COMMIT__: JSON.stringify(BUILD_INFO.commit),
+  },
   plugins: [
     react(),
     VitePWA({

@@ -6,7 +6,8 @@ import { ACTIVITY_TYPES } from '../constants/activityTypes'
 import { parseBackup, type ImportMode, type ParsedBackup } from '../utils/backup'
 import { confirmDanger } from '../utils/dialog'
 import { toast } from '../utils/toast'
-import { FEEDBACK_URL } from '../constants/app'
+import { APP_VERSION_LABEL, feedbackIssueUrl } from '../constants/app'
+import { copyText } from '../utils/clipboard'
 import { exportBackup } from '../store/exportBackup'
 import { useBackupReminder, useBackupState } from '../hooks/useBackupReminder'
 import { describeLastBackup, snoozeBackupReminder, SNOOZE_DAYS } from '../utils/backupReminder'
@@ -209,7 +210,7 @@ export default function ProfilePage() {
         <List.Item extra={themeLabel} onClick={() => setThemeSheetVisible(true)}>
           🌓 外观
         </List.Item>
-        <List.Item extra="GitHub" onClick={() => window.open(FEEDBACK_URL, '_blank', 'noopener,noreferrer')}>
+        <List.Item extra="GitHub" onClick={() => window.open(feedbackIssueUrl(), '_blank', 'noopener,noreferrer')}>
           💬 意见反馈
         </List.Item>
         <List.Item onClick={() => navigate('/privacy')}>🔒 关于我们 / 隐私政策</List.Item>
@@ -255,7 +256,18 @@ export default function ProfilePage() {
 
       {/* 底部信息 */}
       <div className="profile-footer">
-        <Tag color="default" fill="outline">迹忆 v1.0 · MVP</Tag>
+        {/* 点击复制版本号，反馈问题时附上 */}
+        <button
+          type="button"
+          className="profile-footer__version"
+          onClick={async () => {
+            if (await copyText(`迹忆 ${APP_VERSION_LABEL}`)) toast.success('已复制版本号', 1200)
+          }}
+        >
+          <Tag color="default" fill="outline">
+            迹忆 {APP_VERSION_LABEL}
+          </Tag>
+        </button>
       </div>
     </div>
   )
