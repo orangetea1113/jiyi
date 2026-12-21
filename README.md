@@ -85,6 +85,8 @@ pwa-assets.config.ts        PWA 图标生成配置
 - 搜索在本地完成；最近 8 条搜索关键词保存在 localStorage（key：`ji-yi-search-history`），不随备份导出。
 - 从主屏幕打开（已安装）时会申请持久化存储（`navigator.storage.persist()`），降低浏览器清理数据的可能；仍建议定期导出备份。
 - 「我的 → 数据导出 / 数据导入」可导出全部记录为 JSON，或从备份合并 / 覆盖恢复。
+- 「我的 → 导出表格」导出 CSV（全部或某一年，不含示例记录），供 Excel / WPS 查看统计：UTF-8 带 BOM、CRLF 换行，
+  以 `= + - @` 开头的文本前加 `'` 防止被当成公式。CSV 不能用来恢复数据，也不更新备份时间。
 - 备份提醒：导出后在 localStorage（key：`ji-yi-backup`）记下时间。从未备份且已有 3 条自己的记录、
   或上次备份后有改动且满 30 天 / 改动满 20 条时，「我的」页顶部提示并在 Tab 上显示小红点；「稍后」推迟 7 天。
   规则见 `utils/backupReminder.ts`。

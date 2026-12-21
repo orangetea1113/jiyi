@@ -3,6 +3,8 @@ import type { Activity, CustomType, Wish } from '../types'
 import { markBackedUp } from '../utils/backupReminder'
 import { formatDateForFile } from '../utils/date'
 import { toast } from '../utils/toast'
+import { downloadBlob } from '../utils/download'
+import { activitiesToCsv, csvFileName } from '../utils/csv'
 import { inlinePhotos } from './photos'
 
 /**
@@ -33,21 +35,27 @@ export async function exportBackup(
       ? { activities, ...(wishes.length > 0 && { wishes }), ...(types.length > 0 && { types }) }
       : activities
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `ji-yi-export-${formatDateForFile()}.json`
-  // Firefox 要求链接在文档中才能触发下载
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  // 立即 revoke 可能导致部分浏览器下载失败，延后释放
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  downloadBlob(blob, `ji-yi-export-${formatDateForFile()}.json`)
 
   markBackedUp()
   toast.success(
     wishes.length > 0 ? `已导出 ${activities.length} 条记录、${wishes.length} 个想去` : `已导出 ${activities.length} 条记录`,
     1500,
   )
+  return true
+}
+
+/**
+ * 导出表格（CSV）：year 为 null 时导出全部自己的记录（不含示例记录）。
+ * 表格不能用来恢复数据，所以不算作备份（不更新备份时间）。
+ */
+export function exportCsv(all: readonly Activity[], year: number | null): boolean {
+  const own = all.filter((a) => !isDemoActivity(a) && (year === null || new Date(a.startTime).getFullYear() === year))
+  if (own.length === 0) {
+    toast.info(year === null ? '还没有自己的记录可以导出' : `${year} 年没有自己的记录`)
+    return false
+  }
+  downloadBlob(new Blob([activitiesToCsv(own)], { type: 'text/csv;charset=utf-8' }), csvFileName(year))
+  toast.success(`已导出 ${own.length} 条记录`, 1500)
   return true
 }

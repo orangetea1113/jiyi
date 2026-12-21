@@ -11,7 +11,9 @@ import { toast } from '../utils/toast'
 import { APP_VERSION_LABEL, feedbackIssueUrl } from '../constants/app'
 import { copyText } from '../utils/clipboard'
 import { formatAmount, summarizeCost } from '../utils/cost'
-import { exportBackup } from '../store/exportBackup'
+import { exportBackup, exportCsv } from '../store/exportBackup'
+import { availableYears } from '../utils/yearReview'
+import { isDemoActivity } from '../data/mockData'
 import { useBackupReminder, useBackupState } from '../hooks/useBackupReminder'
 import { describeLastBackup, snoozeBackupReminder, SNOOZE_DAYS } from '../utils/backupReminder'
 import { setThemePreference, THEME_OPTIONS } from '../utils/theme'
@@ -33,7 +35,7 @@ const IMPORT_ACTIONS: { key: ImportMode; text: string; description: string; dang
  * - 类型分布进度条（各类型占比可视化）
  * - 花费：统计卡片显示今年 / 累计花费，花费分布按类型汇总（只计填写了花费的记录）
  * - 分类管理列表：点击跳转到筛选列表页；想去清单入口
- * - 设置入口：数据导出 / 导入、意见反馈（GitHub Issues）、隐私政策
+ * - 设置入口：数据导出 / 导入、导出表格（CSV）、意见反馈（GitHub Issues）、隐私政策
  */
 export default function ProfilePage() {
   const navigate = useNavigate()
@@ -46,6 +48,7 @@ export default function ProfilePage() {
   const importWishes = useWishStore((s) => s.importWishes)
   const { preference: themePreference } = useTheme()
   const [themeSheetVisible, setThemeSheetVisible] = useState(false)
+  const [csvSheetVisible, setCsvSheetVisible] = useState(false)
   const themeLabel = THEME_OPTIONS.find((o) => o.value === themePreference)?.label
 
   const backupReminder = useBackupReminder()
@@ -264,6 +267,9 @@ export default function ProfilePage() {
         <List.Item extra={`上次：${describeLastBackup(lastBackupAt)}`} onClick={() => void exportBackup(activities, wishes, customTypes)}>
           📤 数据导出
         </List.Item>
+        <List.Item extra="Excel / WPS 可打开" onClick={() => setCsvSheetVisible(true)}>
+          📊 导出表格
+        </List.Item>
         <List.Item extra="从备份恢复" onClick={() => fileInputRef.current?.click()}>
           📥 数据导入
         </List.Item>
@@ -281,6 +287,27 @@ export default function ProfilePage() {
         </List.Item>
         <List.Item onClick={() => navigate('/privacy')}>🔒 关于我们 / 隐私政策</List.Item>
       </List>
+
+      <ActionSheet
+        visible={csvSheetVisible}
+        extra={
+          <div className="import-sheet__extra">
+            <div className="import-sheet__title">导出表格（CSV）</div>
+            方便在表格软件里查看、统计；不能用来恢复数据，备份请用「数据导出」
+          </div>
+        }
+        actions={[
+          { key: 'all', text: '全部记录', onClick: () => exportCsv(activities, null) },
+          ...availableYears(activities.filter((a) => !isDemoActivity(a))).map((y) => ({
+            key: String(y),
+            text: `${y} 年`,
+            onClick: () => exportCsv(activities, y),
+          })),
+        ]}
+        cancelText="取消"
+        closeOnAction
+        onClose={() => setCsvSheetVisible(false)}
+      />
 
       <ActionSheet
         visible={themeSheetVisible}
