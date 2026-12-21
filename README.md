@@ -17,6 +17,7 @@ npm run build    # 类型检查 + 生产构建，输出到 dist/
 npm run preview  # 预览生产构建
 npm run lint     # oxlint
 npm test         # Vitest 单元 / 集成测试（npm run test:watch 进入监听模式）
+npm run e2e      # Playwright 端到端测试（npm run e2e:ui 打开可视化界面）
 npm run icons    # 修改 public/favicon.svg 后重新生成 PWA 图标
 npm run build:pages  # 按 GitHub Pages 子路径 /jiyi/ 构建（CI 部署用）
 ```
@@ -56,6 +57,7 @@ public/geo/china.topo.json  中国省级行政区 TopoJSON（足迹地图用，�
 geo-src/china.json          地图源数据（阿里 DataV GeoJSON，不直接发布）
 public/favicon.svg          应用图标源文件；pwa-*.png、maskable-icon、apple-touch-icon、favicon.ico 由 npm run icons 生成
 pwa-assets.config.ts        PWA 图标生成配置
+e2e/                        Playwright 端到端测试（helpers.ts 为公共操作）；配置见 playwright.config.ts
 ```
 
 ## 数据说明
@@ -95,8 +97,12 @@ pwa-assets.config.ts        PWA 图标生成配置
 
 ## 开发注意
 
-- 推送到 main 或提交 PR 时，GitHub Actions（`.github/workflows/ci.yml`）会依次运行 lint、测试、类型检查与构建；
-  提交前可在本地跑同样的命令：`npm run lint && npm test && npm run build`。
+- 推送到 main 或提交 PR 时，GitHub Actions（`.github/workflows/ci.yml`）会依次运行 lint、测试、类型检查与构建、端到端测试；
+  提交前可在本地跑同样的命令：`npm run lint && npm test && npm run build && npm run e2e`。
+- 端到端测试：`npm run e2e` 会先构建并在 4183 端口启动 `vite preview`（已有服务则直接复用），以 Pixel 7 手机尺寸、
+  中文、上海时区运行，并屏蔽 Service Worker 与高德 Key。本地默认使用系统安装的 Chrome，没有 Chrome 时先运行
+  `npx playwright install chromium`，再设环境变量 `E2E_BUNDLED=1` 运行；CI 中使用 Playwright 自带的 Chromium。失败时的截图和 trace 在 `test-results/`，
+  可用 `npx playwright show-trace <trace.zip>` 查看。
 - 部署：main 上检查全部通过后，CI 用 `npm run build:pages` 构建并发布到 GitHub Pages（仓库 Settings → Pages →
   Source 需选「GitHub Actions」）。也可在 Actions 页面手动运行 CI 重新部署。
   - 站点在子路径 `/jiyi/` 下：静态资源路径用 `import.meta.env.BASE_URL` 拼接，路由已设置 `basename`，
