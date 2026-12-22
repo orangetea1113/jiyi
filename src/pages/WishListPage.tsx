@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { Button, SwipeAction } from 'antd-mobile'
 import { useWishStore } from '../store/useWishStore'
 import { removeWishWithUndo } from '../store/removeWishWithUndo'
-import { getTypeConfig } from '../constants/activityTypes'
+import { getTypeConfig, typeInkStyle } from '../constants/activityTypes'
 import { formatDate } from '../utils/date'
 import { useBack } from '../hooks/useBack'
 import PageNavBar from '../components/PageNavBar'
@@ -58,21 +58,32 @@ function WishCard({ wish }: { wish: Wish }) {
   const navigate = useNavigate()
   const typeCfg = getTypeConfig(wish.type)
   const place = [wish.locationName, wish.city].filter(Boolean).join(' · ')
+  const edit = () => navigate(`/wishes/${wish.id}/edit`)
 
   return (
     <SwipeAction
       rightActions={[{ key: 'delete', text: '删除', color: 'danger', onClick: () => void removeWishWithUndo(wish.id) }]}
     >
-      <div className="record-card wish-card" onClick={() => navigate(`/wishes/${wish.id}/edit`)}>
-        <div className="record-card__thumb" style={{ background: typeCfg.bg }}>
+      {/* 整张卡片可点（触屏方便）；键盘与读屏通过标题按钮进入编辑，卡片里还有「去过了」按钮，不能整体做成按钮 */}
+      <div className="record-card wish-card" onClick={edit}>
+        <div className="record-card__thumb" style={{ background: typeCfg.bg }} aria-hidden="true">
           {typeCfg.icon}
         </div>
         <div className="record-card__body">
-          <div className="record-card__title">{wish.title}</div>
+          <button
+            type="button"
+            className="record-card__title wish-card__title"
+            onClick={(e) => {
+              e.stopPropagation()
+              edit()
+            }}
+          >
+            {wish.title}
+          </button>
           {place && <div className="wish-card__line">📍 {place}</div>}
           {wish.note && <div className="wish-card__line wish-card__note">{wish.note}</div>}
           <div className="record-card__meta">
-            <span className="record-card__type" style={{ color: typeCfg.color, background: typeCfg.bg }}>
+            <span className="record-card__type type-ink" style={{ ...typeInkStyle(typeCfg.color, typeCfg.bg), background: typeCfg.bg }}>
               {typeCfg.icon} {typeCfg.label}
             </span>
             <span>{addedText(wish.createdAt)}</span>
@@ -88,6 +99,7 @@ function WishCard({ wish }: { wish: Wish }) {
             e.stopPropagation()
             navigate(`/activities/new?wish=${encodeURIComponent(wish.id)}`)
           }}
+          aria-label={`去过了：${wish.title}`}
         >
           去过了
         </Button>

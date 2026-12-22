@@ -299,7 +299,7 @@ function Kpi({ label, value }: { label: string; value: number }) {
 function ReviewCard({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="review-card">
-      <h3 className="review-card__title">{title}</h3>
+      <h2 className="review-card__title">{title}</h2>
       {children}
     </section>
   )

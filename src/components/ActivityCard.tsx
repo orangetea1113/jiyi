@@ -2,12 +2,13 @@ import { memo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Rate, SwipeAction } from 'antd-mobile'
 import type { Activity } from '../types'
-import { getTypeConfig } from '../constants/activityTypes'
+import { getTypeConfig, typeInkStyle } from '../constants/activityTypes'
 import { formatDate } from '../utils/date'
 import { deleteWithUndo } from '../store/deleteWithUndo'
 import type { PinyinMatcher, SearchSnippet } from '../utils/search'
 import Highlight from './Highlight'
 import { usePhotoUrl } from '../hooks/usePhotoUrls'
+import { pressable } from '../utils/a11y'
 
 interface ActivityCardProps {
   activity: Activity
@@ -37,7 +38,7 @@ function ActivityCard({ activity, showDate = true, keywords, snippet, pinyin }: 
 
   return (
     <SwipeAction rightActions={[{ key: 'delete', text: '删除', color: 'danger', onClick: () => void deleteWithUndo(activity.id) }]}>
-      <div className="record-card" onClick={() => navigate(`/activities/${activity.id}`)}>
+      <div className="record-card" {...pressable(() => navigate(`/activities/${activity.id}`))}>
         <div
           className="record-card__thumb"
           style={
@@ -60,7 +61,7 @@ function ActivityCard({ activity, showDate = true, keywords, snippet, pinyin }: 
             </div>
           )}
           <div className="record-card__meta">
-            <span className="record-card__type" style={{ color: typeCfg.color, background: typeCfg.bg }}>
+            <span className="record-card__type type-ink" style={{ ...typeInkStyle(typeCfg.color, typeCfg.bg), background: typeCfg.bg }}>
               {typeCfg.icon} {typeCfg.label}
             </span>
             {activity.rating > 0 && (

@@ -34,11 +34,12 @@ export default function TypeSelectorPopup({ visible, onSelect, onClose }: TypeSe
         showCloseButton
         bodyClassName="type-selector-popup"
       >
-        <div className="type-selector">
-          <div className="type-selector__title">≡ 选择活动类型</div>
+        <div className="type-selector" role="dialog" aria-modal="true" aria-labelledby="type-selector-title">
+          <h2 id="type-selector-title" className="type-selector__title">≡ 选择活动类型</h2>
           <div className="type-selector__grid">
             {types.map((t) => (
-              <div
+              <button
+                type="button"
                 key={t.value}
                 className="type-selector__item"
                 onClick={() => {
@@ -46,17 +47,17 @@ export default function TypeSelectorPopup({ visible, onSelect, onClose }: TypeSe
                   onClose()
                 }}
               >
-                <div className="type-selector__icon" style={{ background: t.bg }}>
+                <span className="type-selector__icon" style={{ background: t.bg }} aria-hidden="true">
                   {t.icon}
-                </div>
+                </span>
                 <span className="type-selector__label">{t.label}</span>
-              </div>
+              </button>
             ))}
             {customCount < MAX_CUSTOM_TYPES && (
-              <div className="type-selector__item" onClick={() => setEditorVisible(true)}>
-                <div className="type-selector__icon type-selector__icon--add">＋</div>
+              <button type="button" className="type-selector__item" onClick={() => setEditorVisible(true)}>
+                <span className="type-selector__icon type-selector__icon--add" aria-hidden="true">＋</span>
                 <span className="type-selector__label">新建类型</span>
-              </div>
+              </button>
             )}
           </div>
           <div className="type-selector__cancel">

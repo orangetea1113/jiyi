@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import type { Activity } from '../types'
 import { getTypeConfig } from '../constants/activityTypes'
 import { getDaysInMonth, getFirstWeekday } from '../utils/date'
+import { pressable } from '../utils/a11y'
 
 interface CalendarGridProps {
   year: number
@@ -70,7 +71,11 @@ export default function CalendarGrid({
             <div
               key={idx}
               className={classes.join(' ')}
-              onClick={dayActivities ? () => onSelectDate(day) : undefined}
+              {...(dayActivities && {
+                ...pressable(() => onSelectDate(day)),
+                'aria-label': `${day} 日，${dayActivities.length} 条记录`,
+                'aria-pressed': selectedDate === day,
+              })}
             >
               <span className="calendar-grid__day">{day}</span>
               {dayActivities && (

@@ -19,6 +19,7 @@ import { describeLastBackup, snoozeBackupReminder, SNOOZE_DAYS } from '../utils/
 import { setThemePreference, THEME_OPTIONS } from '../utils/theme'
 import { useTheme } from '../hooks/useTheme'
 import { useWishStore } from '../store/useWishStore'
+import { pressable } from '../utils/a11y'
 
 const IMPORT_ACTIONS: { key: ImportMode; text: string; description: string; danger?: boolean }[] = [
   { key: 'merge', text: '合并导入', description: '保留现有记录，相同记录取较新的版本' },
@@ -145,7 +146,7 @@ export default function ProfilePage() {
     <div className="page page-profile">
       {/* 标题栏 */}
       <div className="profile-header">
-        <span className="profile-header__title">我的</span>
+        <h1 className="profile-header__title">我的</h1>
       </div>
 
       {/* 备份提醒 */}
@@ -200,7 +201,7 @@ export default function ProfilePage() {
       <div className="section-title">📊 类型分布</div>
       <div className="type-dist">
         {stats.typeCount.map((t) => (
-          <div key={t.value} className="type-dist__row" onClick={() => navigate(`/activities?type=${t.value}`)}>
+          <div key={t.value} className="type-dist__row" {...pressable(() => navigate(`/activities?type=${t.value}`))}>
             <span className="type-dist__label">
               {t.icon} {t.label}
             </span>
@@ -221,7 +222,7 @@ export default function ProfilePage() {
           <div className="section-title">💰 花费分布</div>
           <div className="type-dist">
             {stats.cost.types.map((t) => (
-              <div key={t.value} className="type-dist__row" onClick={() => navigate(`/activities?type=${t.value}`)}>
+              <div key={t.value} className="type-dist__row" {...pressable(() => navigate(`/activities?type=${t.value}`))}>
                 <span className="type-dist__label">
                   {t.icon} {t.label}
                 </span>

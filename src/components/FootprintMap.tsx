@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { geoMercator, geoPath } from 'd3-geo'
 import { select } from 'd3-selection'
 import { zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from 'd3-zoom'
@@ -115,11 +115,15 @@ export default function FootprintMap({
     else setActiveProvince(null)
   }
 
+  const selectProvince = (name: string) => {
+    setActiveProvince(name)
+    onProvinceClick(name, provinceCounts.get(name) ?? 0)
+  }
+
   const handleProvinceClick = (e: MouseEvent, name: string) => {
     if (mode !== 'heat' || !name) return
     e.stopPropagation()
-    setActiveProvince(name)
-    onProvinceClick(name, provinceCounts.get(name) ?? 0)
+    selectProvince(name)
   }
 
   return (
@@ -130,6 +134,8 @@ export default function FootprintMap({
           className={`footprint-map__svg footprint-map__svg--${mode}`}
           width={size.width}
           height={size.height}
+          role="group"
+          aria-label={mode === 'glow' ? '足迹地图：按地点显示打卡' : '足迹地图：按省份显示打卡热度'}
           onClick={handleBackgroundClick}
         >
           <g transform={transform.toString()}>
@@ -140,6 +146,13 @@ export default function FootprintMap({
                 <path
                   key={i}
                   d={s.d}
+                  {...(mode === 'heat' &&
+                    (provinceCounts.get(s.name) ?? 0) > 0 && {
+                      role: 'button',
+                      tabIndex: 0,
+                      'aria-label': `${s.name}：${provinceCounts.get(s.name)} 次打卡`,
+                      onKeyDown: (e: KeyboardEvent) => onActivateKey(e, () => selectProvince(s.name)),
+                    })}
                   className={`footprint-map__province${activeProvince === s.name && mode === 'heat' ? ' is-active' : ''}`}
                   style={
                     mode === 'heat'
@@ -165,10 +178,15 @@ export default function FootprintMap({
                   key={g.key}
                   className={`footprint-map__point${g.key === selectedKey ? ' is-selected' : ''}`}
                   transform={`translate(${x},${y})`}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${g.locationName}：打卡 ${g.activities.length} 次`}
+                  aria-pressed={g.key === selectedKey}
                   onClick={(e) => {
                     e.stopPropagation()
                     onSelectGroup(g.key)
                   }}
+                  onKeyDown={(e) => onActivateKey(e, () => onSelectGroup(g.key))}
                 >
                   <title>{`${g.locationName}：打卡 ${g.activities.length} 次`}</title>
                   <circle className="footprint-map__ripple" r={r} />
@@ -197,4 +215,12 @@ export default function FootprintMap({
       )}
     </div>
   )
+}
+
+/** 回车 / 空格激活（键盘操作地图上的点和省份） */
+function onActivateKey(e: KeyboardEvent, activate: () => void) {
+  if (e.key !== 'Enter' && e.key !== ' ') return
+  e.preventDefault()
+  e.stopPropagation()
+  activate()
 }

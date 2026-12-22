@@ -87,6 +87,7 @@ export default function SearchPage() {
 
   return (
     <div className="page page-search">
+      <h1 className="sr-only">搜索记录</h1>
       <div className="search-header">
         <SearchBar
           ref={inputRef}

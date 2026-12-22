@@ -115,6 +115,7 @@ export default function HomePage() {
 
   return (
     <div className="page page-home">
+      <h1 className="sr-only">时间线</h1>
       <div className="home-search-bar">
         <button type="button" className="home-search" onClick={() => navigate('/search')}>
           🔍 搜索标题、地点、城市、备注

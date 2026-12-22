@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { ActionSheet, Button, Image, ImageViewer, Rate, Swiper, Tag, type ActionSheetProps } from 'antd-mobile'
 import { useActivity } from '../store/useActivityStore'
 import { deleteWithUndo } from '../store/deleteWithUndo'
-import { getTypeConfig } from '../constants/activityTypes'
+import { getTypeConfig, typeInkStyle } from '../constants/activityTypes'
 import { formatDateTime } from '../utils/date'
 import { useBack } from '../hooks/useBack'
 import NotFoundView from '../components/NotFoundView'
@@ -77,19 +77,20 @@ export default function ActivityDetailPage() {
           <Swiper loop={photos.length > 1}>
             {photos.map((src, i) => (
               <Swiper.Item key={i}>
-                <Image
-                  src={src}
-                  width="100%"
-                  height="100%"
-                  fit="cover"
+                <button
+                  type="button"
+                  className="detail-carousel__photo"
+                  aria-label={`查看大图，第 ${i + 1} 张，共 ${photos.length} 张`}
                   onClick={() => ImageViewer.Multi.show({ images: photos, defaultIndex: i })}
-                />
+                >
+                  <Image src={src} alt="" width="100%" height="100%" fit="cover" />
+                </button>
               </Swiper.Item>
             ))}
           </Swiper>
         ) : (
           <div className="detail-carousel__placeholder">
-            <span>{typeCfg.icon}</span>
+            <span aria-hidden="true">{typeCfg.icon}</span>
             <p>暂无照片</p>
           </div>
         )}
@@ -97,10 +98,10 @@ export default function ActivityDetailPage() {
 
       {/* 信息区 */}
       <div className="detail-info">
-        <Tag fill="outline" color={typeCfg.color} round>
+        <Tag fill="outline" color="var(--type-ink)" className="type-ink" round style={typeInkStyle(typeCfg.color, typeCfg.bg)}>
           {typeCfg.icon} {typeCfg.label}
         </Tag>
-        <h1 className="detail-info__title">{activity.title}</h1>
+        <h2 className="detail-info__title">{activity.title}</h2>
         <div className="detail-info__meta">
           <div>📅 {formatDateTime(activity.startTime)}</div>
           {address && (

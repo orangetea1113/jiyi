@@ -9,12 +9,11 @@ import {
   List,
   Rate,
   Tag,
-  TextArea,
   type DatePickerProps,
   type ImageUploadItem,
 } from 'antd-mobile'
 import { useActivity, useActivityStore } from '../store/useActivityStore'
-import { getTypeConfig, isActivityType } from '../constants/activityTypes'
+import { getTypeConfig, isActivityType, typeInkStyle } from '../constants/activityTypes'
 import { formatDateTime, formatRelative } from '../utils/date'
 import { clearDraft, loadDraft, saveDraft } from '../utils/draft'
 import { repeatFormData } from '../utils/repeat'
@@ -36,6 +35,7 @@ import NotFoundView from '../components/NotFoundView'
 import { AMAP_CONFIGURED, type AmapPoi } from '../services/amap'
 import type { Activity, ActivityFormData, ActivityType, Wish } from '../types'
 import PageNavBar from '../components/PageNavBar'
+import LabeledTextArea from '../components/LabeledTextArea'
 import TypeSelectorPopup from '../components/TypeSelectorPopup'
 
 const MAX_PHOTOS = 9
@@ -370,7 +370,7 @@ function ActivityForm({ existing, source, wish, type }: ActivityFormProps) {
         <List.Item
           onClick={() => setTypePickerVisible(true)}
           extra={
-            <Tag fill="outline" color={typeCfg.color}>
+            <Tag fill="outline" color="var(--type-ink)" className="type-ink" style={typeInkStyle(typeCfg.color, typeCfg.bg)}>
               {typeCfg.icon} {typeCfg.label}
             </Tag>
           }
@@ -382,6 +382,7 @@ function ActivityForm({ existing, source, wish, type }: ActivityFormProps) {
       <List className="form-list form-fields">
         <List.Item prefix="活动名称">
           <Input
+            aria-label="活动名称"
             placeholder="如《不眠之夜》沉浸式剧场"
             value={form.title}
             onChange={(v) => setField('title', v)}
@@ -406,6 +407,7 @@ function ActivityForm({ existing, source, wish, type }: ActivityFormProps) {
 
         <List.Item prefix="详细地址">
           <Input
+            aria-label="详细地址"
             placeholder="如 黄浦区人民大道 201 号"
             value={form.address}
             onChange={(v) => setField('address', v)}
@@ -427,6 +429,7 @@ function ActivityForm({ existing, source, wish, type }: ActivityFormProps) {
 
         <List.Item prefix="花费" extra="元" className="form-list__cost">
           <Input
+            aria-label="花费"
             placeholder="选填，免费填 0"
             inputMode="decimal"
             value={costText}
@@ -454,7 +457,8 @@ function ActivityForm({ existing, source, wish, type }: ActivityFormProps) {
         />
 
         <List.Item title="我的感受">
-          <TextArea
+          <LabeledTextArea
+            label="我的感受"
             placeholder="记录你的真实感受..."
             value={form.note}
             onChange={(v) => setField('note', v)}

@@ -45,7 +45,7 @@ test('新建记录：详情页显示所有字段，统计随之更新', async ({
 
   // 点同行人：列出一起去过的记录
   await info.locator('.detail-info__companion', { hasText: '阿杰' }).click()
-  await expect(page.locator('.adm-nav-bar-title')).toContainText('和 阿杰')
+  await expect(page.locator('.page-nav-bar__title')).toContainText('和 阿杰')
   await expect(page.locator('.list-summary')).toContainText('共 1 条记录')
 
   await navigate(page, '/profile')
@@ -104,7 +104,7 @@ test('再记一次：沿用名称、类型、地点与标签', async ({ page }) 
   await recordCard(page, '古堡密室').click()
   await page.getByRole('button', { name: /再记一次/ }).click()
 
-  await expect(page.locator('.adm-nav-bar-title')).toHaveText('再记一次')
+  await expect(page.locator('.page-nav-bar__title')).toHaveText('再记一次')
   await expect(formInput(page, '活动名称')).toHaveValue('古堡密室')
   await expect(page.locator('.location-search input')).toHaveValue('某某密室馆')
   await expect(page.locator('.adm-list-item').filter({ hasText: '活动类型' })).toContainText('密室')

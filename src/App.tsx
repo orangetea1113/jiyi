@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { Button } from 'antd-mobile'
 import { useActivityStore } from './store/useActivityStore'
 import { useTypeStore } from './store/useTypeStore'
@@ -73,28 +73,39 @@ export default function App() {
             <Route path="/profile" element={<ProfilePage />} />
           </Route>
 
-          <Route path="/activities" element={<ActivityListPage />} />
-          <Route path="/activities/new" element={<ActivityFormPage />} />
-          <Route path="/activities/:id" element={<ActivityDetailPage />} />
-          <Route path="/activities/:id/edit" element={<ActivityFormPage />} />
-          <Route path="/search" element={<SearchPage />} />
-          <Route path="/wishes" element={<WishListPage />} />
-          <Route path="/wishes/new" element={<WishFormPage />} />
-          <Route path="/wishes/:id/edit" element={<WishFormPage />} />
-          <Route path="/types" element={<TypeManagePage />} />
-          <Route
-            path="/review"
-            element={
-              <Suspense fallback={<div className="page-loading">加载中...</div>}>
-                <ReviewPage />
-              </Suspense>
-            }
-          />
-          <Route path="/privacy" element={<PrivacyPage />} />
+          {/* 其余页面不带底部 Tab，同样放在 <main> 里（读屏可直接跳到主要内容） */}
+          <Route element={<PageMain />}>
+            <Route path="/activities" element={<ActivityListPage />} />
+            <Route path="/activities/new" element={<ActivityFormPage />} />
+            <Route path="/activities/:id" element={<ActivityDetailPage />} />
+            <Route path="/activities/:id/edit" element={<ActivityFormPage />} />
+            <Route path="/search" element={<SearchPage />} />
+            <Route path="/wishes" element={<WishListPage />} />
+            <Route path="/wishes/new" element={<WishFormPage />} />
+            <Route path="/wishes/:id/edit" element={<WishFormPage />} />
+            <Route path="/types" element={<TypeManagePage />} />
+            <Route
+              path="/review"
+              element={
+                <Suspense fallback={<div className="page-loading">加载中...</div>}>
+                  <ReviewPage />
+                </Suspense>
+              }
+            />
+            <Route path="/privacy" element={<PrivacyPage />} />
+          </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </PageErrorBoundary>
     </BrowserRouter>
+  )
+}
+
+function PageMain() {
+  return (
+    <main className="page-main">
+      <Outlet />
+    </main>
   )
 }

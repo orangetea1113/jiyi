@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button, Input, Popup } from 'antd-mobile'
-import { typeBg } from '../constants/activityTypes'
+import { typeBg, typeInkStyle } from '../constants/activityTypes'
 import { useActivityTypes } from '../hooks/useActivityTypes'
 import { useTypeStore } from '../store/useTypeStore'
 import {
@@ -78,14 +78,14 @@ function TypeEditor({ editing, onClose, onSaved }: TypeEditorPopupProps) {
   }
 
   return (
-    <div className="type-editor">
-      <div className="type-selector__title">{editing ? '编辑类型' : '新建类型'}</div>
+    <div className="type-editor" role="dialog" aria-modal="true" aria-labelledby="type-editor-title">
+      <h2 id="type-editor-title" className="type-selector__title">{editing ? '编辑类型' : '新建类型'}</h2>
 
       <div className="type-editor__preview">
         <div className="type-selector__icon" style={{ background: typeBg(color) }}>
           {icon}
         </div>
-        <span className="type-editor__tag" style={{ color, background: typeBg(color) }}>
+        <span className="type-editor__tag type-ink" style={{ ...typeInkStyle(color), background: typeBg(color) }}>
           {icon} {preview}
         </span>
       </div>
@@ -93,6 +93,7 @@ function TypeEditor({ editing, onClose, onSaved }: TypeEditorPopupProps) {
       <div className="type-editor__field">
         <span className="type-editor__label">名称</span>
         <Input
+          aria-label="类型名称"
           placeholder={`如 演唱会、桌游，最多 ${MAX_TYPE_LABEL} 个字`}
           value={label}
           onChange={setLabel}
@@ -116,6 +117,7 @@ function TypeEditor({ editing, onClose, onSaved }: TypeEditorPopupProps) {
           ))}
           <Input
             className="type-editor__icon-input"
+            aria-label="自定义图标"
             placeholder="其他"
             value={customIcon}
             onChange={(v) => {

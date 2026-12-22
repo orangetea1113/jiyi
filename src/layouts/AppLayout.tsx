@@ -53,7 +53,7 @@ export default function AppLayout() {
         </PageErrorBoundary>
       </main>
 
-      <div className="app-tabbar">
+      <nav className="app-tabbar" aria-label="主导航">
         {/* 受控：高亮始终跟随当前路由；点击「记录」只弹窗，不改变高亮 */}
         <TabBar activeKey={active} onChange={handleTabChange}>
           {TABS.map((t) => (
@@ -66,7 +66,7 @@ export default function AppLayout() {
             />
           ))}
         </TabBar>
-      </div>
+      </nav>
 
       <TypeSelectorPopup
         visible={typeSelectorVisible}

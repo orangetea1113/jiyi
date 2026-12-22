@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Tabs } from 'antd-mobile'
 import { useActivityStore } from '../store/useActivityStore'
-import { getTypeConfig } from '../constants/activityTypes'
+import { getTypeConfig, typeInkStyle } from '../constants/activityTypes'
 import { formatDate } from '../utils/date'
 import { toast } from '../utils/toast'
 import { countByProvince, countCities, groupByLocation } from '../utils/footprint'
@@ -53,6 +53,13 @@ export default function MapPage() {
   const retry = () => {
     setGeo({ status: 'loading' })
     setReloadKey((n) => n + 1)
+  }
+
+  const openSelected = () => {
+    if (!selected) return
+    navigate(
+      `/activities?${new URLSearchParams({ location: selected.locationName, coord: selected.coord }).toString()}`,
+    )
   }
 
   const switchMode = (next: MapMode) => {
@@ -122,17 +129,8 @@ export default function MapPage() {
         )}
 
         {selected && (
-          <div
-            className="map-floating-card"
-            onClick={() =>
-              navigate(
-                `/activities?${new URLSearchParams({
-                  location: selected.locationName,
-                  coord: selected.coord,
-                }).toString()}`,
-              )
-            }
-          >
+          // 整张卡片可点；键盘与读屏用底部的「查看全部记录」按钮（卡片里还有关闭按钮，不能整体做成按钮）
+          <div className="map-floating-card" role="group" aria-label={selected.locationName} onClick={openSelected}>
             <button
               className="map-floating-card__close"
               aria-label="关闭"
@@ -156,15 +154,24 @@ export default function MapPage() {
                   return (
                     <span
                       key={t}
-                      className="map-floating-card__type"
-                      style={{ color: cfg.color, background: cfg.bg }}
+                      className="map-floating-card__type type-ink"
+                      style={{ ...typeInkStyle(cfg.color, cfg.bg), background: cfg.bg }}
                     >
                       {cfg.icon} {cfg.label}
                     </span>
                   )
                 })}
               </div>
-              <div className="map-floating-card__more">查看全部记录 ›</div>
+              <button
+                type="button"
+                className="map-floating-card__more"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  openSelected()
+                }}
+              >
+                查看全部记录 ›
+              </button>
             </div>
           </div>
         )}

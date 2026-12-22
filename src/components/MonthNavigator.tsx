@@ -13,13 +13,13 @@ interface MonthNavigatorProps {
 export default function MonthNavigator({ year, month, onPrev, onNext }: MonthNavigatorProps) {
   return (
     <div className="month-bar">
-      <span className="month-arrow" role="button" aria-label="上个月" onClick={onPrev}>
+      <button type="button" className="month-arrow" aria-label="上个月" onClick={onPrev}>
         ‹
-      </span>
-      <span className="month-title">{formatMonthTitle(year, month)}</span>
-      <span className="month-arrow" role="button" aria-label="下个月" onClick={onNext}>
+      </button>
+      <span className="month-title" aria-live="polite">{formatMonthTitle(year, month)}</span>
+      <button type="button" className="month-arrow" aria-label="下个月" onClick={onNext}>
         ›
-      </span>
+      </button>
     </div>
   )
 }

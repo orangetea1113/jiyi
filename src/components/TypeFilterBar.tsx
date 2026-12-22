@@ -19,15 +19,17 @@ export default function TypeFilterBar({ active, onChange }: TypeFilterBarProps) 
   ]
 
   return (
-    <div className="type-filter">
+    <div className="type-filter" role="group" aria-label="按类型筛选">
       {items.map((item) => (
-        <span
+        <button
+          type="button"
           key={item.value}
           className={`type-pill ${active === item.value ? 'active' : ''}`}
+          aria-pressed={active === item.value}
           onClick={() => onChange(item.value)}
         >
           {item.icon} {item.label}
-        </span>
+        </button>
       ))}
     </div>
   )

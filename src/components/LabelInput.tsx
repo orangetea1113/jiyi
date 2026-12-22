@@ -49,6 +49,7 @@ export default function LabelInput({ field, title, placeholder, value, onChange,
         {!full && (
           <Input
             className="label-input__input"
+            aria-label={typeof title === 'string' ? `添加${title}` : undefined}
             value={text}
             placeholder={value.length ? '添加…' : placeholder}
             onChange={handleChange}

@@ -1,4 +1,6 @@
+import type { CSSProperties } from 'react'
 import type { ActivityType, BuiltinActivityType, CustomType } from '../types'
+import { typeInks } from '../utils/contrast'
 
 /** 活动类型配置：标签、图标、颜色 */
 export interface ActivityTypeConfig {
@@ -29,6 +31,16 @@ export const CUSTOM_TYPE_ID = /^c-[A-Za-z0-9-]{1,40}$/
 
 /** 主色 → 浅底色（12% 透明度） */
 export const typeBg = (color: string) => `${color}1f`
+
+/**
+ * 类型色作文字颜色时用：配合 className="type-ink"。
+ * 主色直接当文字在浅底上不够清楚（如橙色仅 1.9:1），这里按底色算出浅色、深色模式各自达标的文字颜色，
+ * 由 index.css 按当前主题取用（--type-ink）。antd Tag 可传 color="var(--type-ink)"。
+ */
+export function typeInkStyle(color: string, bg: string = typeBg(color)): CSSProperties {
+  const { light, dark } = typeInks(color, bg)
+  return { '--type-ink-light': light, '--type-ink-dark': dark } as CSSProperties
+}
 
 const toConfig = (t: CustomType): ActivityTypeConfig => ({
   value: t.id,

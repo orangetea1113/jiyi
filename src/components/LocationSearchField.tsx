@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Input, List } from 'antd-mobile'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Input, List, type InputRef } from 'antd-mobile'
+import { useNativeAttrs } from '../hooks/useNativeAttrs'
 import { searchPoi, AMAP_CONFIGURED, type AmapPoi } from '../services/amap'
 
 interface Props {
@@ -25,10 +26,14 @@ const MIN_KEYWORD_LENGTH = 2
  *   选中后回填 locationName / address / 坐标 / 省市区
  * - 未配置 Key：降级为普通文本输入，不阻塞记录流程
  * - 新请求会取消旧请求，避免慢响应覆盖新结果
+ * - 按 ARIA combobox 模式实现：上下键选择建议、回车选中、Esc 收起，读屏会读出当前建议
  */
 export default function LocationSearchField({ value, onChange, onPoiSelect }: Props) {
   const [search, setSearch] = useState<SearchState>({ status: 'idle' })
   const [open, setOpen] = useState(false)
+  const [activeIndex, setActiveIndex] = useState(-1)
+  const inputRef = useRef<InputRef>(null)
+  const listId = useId()
   const timerRef = useRef<number | undefined>(undefined)
   const abortRef = useRef<AbortController | null>(null)
 
@@ -53,6 +58,7 @@ export default function LocationSearchField({ value, onChange, onPoiSelect }: Pr
     }
 
     setOpen(true)
+    setActiveIndex(-1)
     setSearch({ status: 'loading' })
     timerRef.current = window.setTimeout(async () => {
       const controller = new AbortController()
@@ -75,15 +81,47 @@ export default function LocationSearchField({ value, onChange, onPoiSelect }: Pr
     onChange(poi.name)
     onPoiSelect?.(poi)
     setOpen(false)
+    setActiveIndex(-1)
     setSearch({ status: 'idle' })
   }
 
   const showDropdown = AMAP_CONFIGURED && open && search.status !== 'idle'
+  const pois = showDropdown && search.status === 'done' ? search.pois : []
+  const optionId = (i: number) => `${listId}-${i}`
+
+  useNativeAttrs(inputRef, {
+    role: AMAP_CONFIGURED ? 'combobox' : undefined,
+    'aria-autocomplete': AMAP_CONFIGURED ? 'list' : undefined,
+    'aria-expanded': AMAP_CONFIGURED ? String(pois.length > 0) : undefined,
+    'aria-controls': pois.length > 0 ? listId : undefined,
+    'aria-activedescendant': activeIndex >= 0 && activeIndex < pois.length ? optionId(activeIndex) : undefined,
+  })
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape' && showDropdown) {
+      e.preventDefault()
+      setOpen(false)
+      setActiveIndex(-1)
+      return
+    }
+    if (pois.length === 0) return
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      const step = e.key === 'ArrowDown' ? 1 : -1
+      setActiveIndex((i) => (i + step + pois.length) % pois.length)
+    } else if (e.key === 'Enter' && activeIndex >= 0 && activeIndex < pois.length) {
+      e.preventDefault()
+      handleSelect(pois[activeIndex])
+    }
+  }
 
   return (
     <div className="location-search">
       <List.Item prefix="地点场馆" extra={AMAP_CONFIGURED ? '🔍' : undefined}>
         <Input
+          ref={inputRef}
+          aria-label="地点场馆"
+          onKeyDown={handleKeyDown}
           placeholder={AMAP_CONFIGURED ? '输入名称搜索，如静安寺' : '如上海博物馆'}
           value={value}
           onChange={handleInput}
@@ -101,20 +139,26 @@ export default function LocationSearchField({ value, onChange, onPoiSelect }: Pr
           {search.status === 'done' && search.pois.length === 0 && (
             <Hint>没有找到相关地点，可直接手动填写</Hint>
           )}
-          {search.status === 'done' &&
-            search.pois.map((poi) => (
-              <div
-                key={`${poi.name}-${poi.longitude}-${poi.latitude}`}
-                className="location-search__item"
-                onClick={() => handleSelect(poi)}
-              >
-                <div className="location-search__name">📍 {poi.name}</div>
-                <div className="location-search__addr">
-                  {[poi.district, poi.address].filter(Boolean).join(' · ') ||
-                    [poi.city, poi.province].filter(Boolean).join(' · ')}
+          {pois.length > 0 && (
+            <div id={listId} role="listbox" aria-label="地点建议">
+              {pois.map((poi, i) => (
+                <div
+                  key={`${poi.name}-${poi.longitude}-${poi.latitude}`}
+                  id={optionId(i)}
+                  role="option"
+                  aria-selected={i === activeIndex}
+                  className={`location-search__item${i === activeIndex ? ' is-active' : ''}`}
+                  onClick={() => handleSelect(poi)}
+                >
+                  <div className="location-search__name">📍 {poi.name}</div>
+                  <div className="location-search__addr">
+                    {[poi.district, poi.address].filter(Boolean).join(' · ') ||
+                      [poi.city, poi.province].filter(Boolean).join(' · ')}
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -122,5 +166,9 @@ export default function LocationSearchField({ value, onChange, onPoiSelect }: Pr
 }
 
 function Hint({ children }: { children: ReactNode }) {
-  return <div className="location-search__item location-search__item--hint">{children}</div>
+  return (
+    <div className="location-search__item location-search__item--hint" role="status">
+      {children}
+    </div>
+  )
 }

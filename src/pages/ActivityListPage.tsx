@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Tag } from 'antd-mobile'
 import { useActivityStore } from '../store/useActivityStore'
-import { getTypeConfig, isActivityType, resolveType } from '../constants/activityTypes'
+import { getTypeConfig, isActivityType, resolveType, typeInkStyle } from '../constants/activityTypes'
 import { useBack } from '../hooks/useBack'
 import { coordKey } from '../utils/location'
 import { hasLabel, labelText } from '../utils/labels'
@@ -66,7 +66,13 @@ export default function ActivityListPage() {
       <div className="list-summary">
         共 {filtered.length} 条记录
         {typeCfg && (
-          <Tag fill="outline" color={typeCfg.color} round style={{ marginLeft: 8 }}>
+          <Tag
+            fill="outline"
+            color="var(--type-ink)"
+            className="type-ink"
+            round
+            style={{ ...typeInkStyle(typeCfg.color, typeCfg.bg), marginLeft: 8 }}
+          >
             {typeCfg.icon} {typeCfg.label}
           </Tag>
         )}

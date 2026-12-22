@@ -21,7 +21,7 @@ test('想去清单：添加 → 去过了 → 转成记录并从清单移除', a
   await expect(card).toContainText('周一闭馆')
 
   await card.getByRole('button', { name: '去过了' }).click()
-  await expect(page.locator('.adm-nav-bar-title')).toHaveText('去过了')
+  await expect(page.locator('.page-nav-bar__title')).toHaveText('去过了')
   await expect(formInput(page, '活动名称')).toHaveValue('蓬皮杜特展')
   await expect(page.locator('.location-search input')).toHaveValue('西岸美术馆')
   // 计划时的备注不带入「我的感受」

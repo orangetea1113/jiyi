@@ -1,9 +1,9 @@
 import { useRef, useState, type MouseEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Button, Input, List, Tag, TextArea } from 'antd-mobile'
+import { Button, Input, List, Tag } from 'antd-mobile'
 import { useWish, useWishStore } from '../store/useWishStore'
 import { removeWishWithUndo } from '../store/removeWishWithUndo'
-import { getTypeConfig } from '../constants/activityTypes'
+import { getTypeConfig, typeInkStyle } from '../constants/activityTypes'
 import { useBack } from '../hooks/useBack'
 import { confirmDanger } from '../utils/dialog'
 import { toast } from '../utils/toast'
@@ -11,6 +11,7 @@ import { emptyWishForm, wishToForm } from '../utils/wish'
 import { poiToastText, withLocationName, withPoi } from '../utils/locationForm'
 import { AMAP_CONFIGURED, type AmapPoi } from '../services/amap'
 import PageNavBar from '../components/PageNavBar'
+import LabeledTextArea from '../components/LabeledTextArea'
 import NotFoundView from '../components/NotFoundView'
 import LocationSearchField from '../components/LocationSearchField'
 import TypeSelectorPopup from '../components/TypeSelectorPopup'
@@ -129,7 +130,7 @@ function WishForm({ existing }: { existing?: Wish }) {
         <List.Item
           onClick={() => setTypePickerVisible(true)}
           extra={
-            <Tag fill="outline" color={typeCfg.color}>
+            <Tag fill="outline" color="var(--type-ink)" className="type-ink" style={typeInkStyle(typeCfg.color, typeCfg.bg)}>
               {typeCfg.icon} {typeCfg.label}
             </Tag>
           }
@@ -141,6 +142,7 @@ function WishForm({ existing }: { existing?: Wish }) {
       <List className="form-list form-fields">
         <List.Item prefix="想去哪儿">
           <Input
+            aria-label="想去哪儿"
             placeholder="如 某某美术馆特展"
             value={form.title}
             onChange={(v) => setField('title', v)}
@@ -157,6 +159,7 @@ function WishForm({ existing }: { existing?: Wish }) {
 
         <List.Item prefix="详细地址">
           <Input
+            aria-label="详细地址"
             placeholder="选填"
             value={form.address}
             onChange={(v) => setField('address', v)}
@@ -165,7 +168,8 @@ function WishForm({ existing }: { existing?: Wish }) {
         </List.Item>
 
         <List.Item title="备注">
-          <TextArea
+          <LabeledTextArea
+            label="备注"
             placeholder="为什么想去、展期、票价、需要预约..."
             value={form.note}
             onChange={(v) => setField('note', v)}

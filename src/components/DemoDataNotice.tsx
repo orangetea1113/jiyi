@@ -27,7 +27,7 @@ export default function DemoDataNotice() {
   }
 
   return (
-    <div className="demo-notice">
+    <aside className="demo-notice" aria-label="示例数据提示">
       <span className="demo-notice__text">当前包含 {demoCount} 条示例记录，方便体验功能</span>
       <button className="demo-notice__clear" onClick={handleClear}>
         清除
@@ -35,6 +35,6 @@ export default function DemoDataNotice() {
       <button className="demo-notice__close" aria-label="暂时隐藏" onClick={() => setDismissed(true)}>
         ×
       </button>
-    </div>
+    </aside>
   )
 }

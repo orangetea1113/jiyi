@@ -37,7 +37,7 @@ export async function confirmDialog(page: Page, buttonText: string) {
 export async function startNewRecord(page: Page, typeLabel: string) {
   await page.locator('.adm-tab-bar-item').filter({ hasText: '记录' }).click()
   await page.locator('.type-selector__item').filter({ hasText: typeLabel }).first().click()
-  await expect(page.locator('.adm-nav-bar-title')).toHaveText('新建记录')
+  await expect(page.locator('.page-nav-bar__title')).toHaveText('新建记录')
 }
 
 /** 表单中按左侧标题找到输入框 */

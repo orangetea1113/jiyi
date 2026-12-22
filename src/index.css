@@ -4,15 +4,19 @@
    ============================================================ */
 
 :root {
-  /* antd-mobile 主题：主色与危险色统一为品牌红 */
-  --adm-color-primary: #ee0a24;
-  --adm-color-danger: #ee0a24;
+  /* antd-mobile 主题：主色与危险色统一为品牌红。
+     颜色按 WCAG AA 选取：正文与底色对比度 ≥ 4.5:1（品牌红 #ee0a24 在白底上只有 4.46，略加深） */
+  --adm-color-primary: #da0a22;
+  --adm-color-danger: #da0a22;
+  /* 次要文字（antd 的说明文字、列表右侧附加信息） */
+  --adm-color-weak: #6a6b6f;
 
-  --jiyi-primary: #ee0a24;
-  --jiyi-primary-light: #ff4d5e;
+  --jiyi-primary: #da0a22;
+  /* 用作文字颜色的主色（深色模式下需要更亮，见下方） */
+  --jiyi-primary-text: #da0a22;
   --jiyi-bg: #f7f8fa;
   --jiyi-text: #323233;
-  --jiyi-text-secondary: #969799;
+  --jiyi-text-secondary: #6a6b6f;
   --jiyi-border: #ebedf0;
   --jiyi-fill: #f2f3f5;
 
@@ -25,7 +29,7 @@
   --jiyi-success-bg: #f0fff4;
   --jiyi-warning-bg: #fffbe8;
   --jiyi-warning-border: #fbe9b7;
-  --jiyi-warning-text: #ed6a0c;
+  --jiyi-warning-text: #b54c00;
   --jiyi-warning-text-strong: #8a5a00;
   --jiyi-rate-inactive: #c8c9cc;
   --jiyi-muted-bar: #c8c9cc;
@@ -52,13 +56,15 @@
 
 /* 深色模式：antd-mobile 的深色变量见其 theme-dark.css（同一选择器）；品牌红在这里重新指定（加 :root 提高优先级，不依赖样式加载顺序），否则会被它改成蓝色 */
 html[data-prefers-color-scheme='dark']:root {
-  --adm-color-primary: #ee0a24;
-  --adm-color-danger: #ff3b4f;
+  /* 填充用的红（白字在上面 5.2:1）与文字用的红（深色底上 5.4:1）分开 */
+  --adm-color-primary: #da0a22;
+  --adm-color-danger: #da0a22;
+  --adm-color-weak: #999999;
+  --jiyi-primary-text: #ff4d5e;
 
-  --jiyi-primary-light: #ff5c6c;
   --jiyi-bg: #0d0d0d;
   --jiyi-text: #e6e6e6;
-  --jiyi-text-secondary: #8c8c8c;
+  --jiyi-text-secondary: #999999;
   --jiyi-border: #2b2b2b;
   --jiyi-fill: #262626;
 
@@ -112,6 +118,65 @@ h1, h2, h3 {
   margin: 0;
 }
 
+/* ---------- 无障碍 ---------- */
+/* 仅读屏可见（页面标题等） */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 键盘聚焦时显示焦点框；手指 / 鼠标点击不显示 */
+:focus-visible {
+  outline: 2px solid var(--jiyi-primary-text);
+  outline-offset: 2px;
+}
+
+/* 类型色作文字（见 constants/activityTypes.ts 的 typeInkStyle），按主题取达标的颜色 */
+.type-ink {
+  --type-ink: var(--type-ink-light);
+  color: var(--type-ink);
+}
+html[data-prefers-color-scheme='dark'] .type-ink {
+  --type-ink: var(--type-ink-dark);
+}
+
+/* 深色模式：antd 用主色作文字的地方改用亮一些的红 */
+html[data-prefers-color-scheme='dark'] .adm-tabs-tab-active,
+html[data-prefers-color-scheme='dark'] .adm-tab-bar-item-active {
+  color: var(--jiyi-primary-text);
+}
+html[data-prefers-color-scheme='dark'] .adm-tabs-tab-line {
+  background: var(--jiyi-primary-text);
+}
+html[data-prefers-color-scheme='dark'] .adm-button-primary.adm-button-fill-outline,
+html[data-prefers-color-scheme='dark'] .adm-button-primary.adm-button-fill-none,
+html[data-prefers-color-scheme='dark'] .adm-button-danger.adm-button-fill-outline,
+html[data-prefers-color-scheme='dark'] .adm-button-danger.adm-button-fill-none {
+  --text-color: var(--jiyi-primary-text);
+}
+html[data-prefers-color-scheme='dark'] .adm-action-sheet-button-item-danger .adm-action-sheet-button-item-name {
+  color: var(--jiyi-primary-text);
+}
+
+/* 系统开启「减弱动态效果」时，去掉过渡与动画 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* ---------- 应用布局壳 ---------- */
 .app-shell {
   display: flex;
@@ -154,28 +219,53 @@ h1, h2, h3 {
 
 /* ---------- 顶部导航栏 ---------- */
 .page-nav-bar {
-  --height: 46px;
+  display: flex;
+  align-items: center;
+  height: 46px;
+  padding: 0 12px;
+  white-space: nowrap;
   background: var(--jiyi-card);
   border-bottom: 1px solid var(--jiyi-border);
 }
 
-.page-nav-bar .adm-nav-bar-title {
+.page-nav-bar__side {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.page-nav-bar__side--right {
+  justify-content: flex-end;
+}
+
+.page-nav-bar__title {
+  flex: auto;
+  padding: 0 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
   font-size: 16px;
   font-weight: 500;
 }
 
-.page-nav-bar .adm-nav-bar-back {
-  font-size: 15px;
-  color: var(--jiyi-primary);
-}
-
+.page-nav-bar__back,
 .page-nav-bar__right {
-  padding: 0;
+  display: flex;
+  align-items: center;
+  padding: 6px 0;
   border: none;
   background: none;
+  font: inherit;
   font-size: 15px;
-  color: var(--jiyi-primary);
+  color: var(--jiyi-primary-text);
   cursor: pointer;
+}
+
+.page-nav-bar__back-arrow {
+  width: 22px;
+  height: 22px;
+  margin: 0 2px 0 -4px;
 }
 
 /* 视图切换标签页（首页 列表/日历、足迹 光晕/热力） */
@@ -189,6 +279,11 @@ h1, h2, h3 {
 .type-selector-popup {
   border-top-left-radius: 16px;
   border-top-right-radius: 16px;
+}
+
+/* 不带底部 Tab 的页面外层（与 #root 同高，页面布局不受影响） */
+.page-main {
+  height: 100%;
 }
 
 /* ---------- 通用页面容器 ---------- */
@@ -236,8 +331,12 @@ h1, h2, h3 {
 }
 
 .month-arrow {
+  border: none;
+  background: none;
+  font: inherit;
+  line-height: 1;
   font-size: 24px;
-  color: var(--jiyi-primary);
+  color: var(--jiyi-primary-text);
   cursor: pointer;
   padding: 4px 12px;
   user-select: none;
@@ -265,6 +364,8 @@ h1, h2, h3 {
 
 .type-pill {
   flex-shrink: 0;
+  border: none;
+  font: inherit;
   padding: 4px 12px;
   border-radius: 999px;
   background: var(--jiyi-fill);
@@ -368,6 +469,19 @@ h1, h2, h3 {
   text-overflow: ellipsis;
 }
 
+/* 想去卡片的标题是按钮（编辑入口），去掉按钮默认样式 */
+.wish-card__title {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .record-card__meta {
   display: flex;
   align-items: center;
@@ -451,7 +565,7 @@ h1, h2, h3 {
 
 .calendar-grid__cell.has-record .calendar-grid__day {
   font-weight: 700;
-  color: var(--jiyi-primary);
+  color: var(--jiyi-primary-text);
 }
 
 .calendar-grid__dots {
@@ -510,6 +624,10 @@ h1, h2, h3 {
 }
 
 .type-selector__item {
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -653,6 +771,16 @@ h1, h2, h3 {
   background: var(--jiyi-fill);
 }
 
+.detail-carousel__photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: zoom-in;
+}
+
 .detail-carousel .adm-swiper {
   --height: 100%;
   height: 100%;
@@ -723,7 +851,7 @@ h1, h2, h3 {
 
 .detail-info__location-action {
   flex-shrink: 0;
-  color: var(--jiyi-primary);
+  color: var(--jiyi-primary-text);
 }
 
 /* 同行人：每个名字可点击查看一起去过的记录 */
@@ -738,7 +866,7 @@ h1, h2, h3 {
   padding: 0;
   border: 0;
   font: inherit;
-  color: var(--jiyi-primary);
+  color: var(--jiyi-primary-text);
   background: none;
   cursor: pointer;
 }
@@ -974,7 +1102,7 @@ h1, h2, h3 {
 
 .map-retry {
   border: 1px solid var(--jiyi-primary);
-  color: var(--jiyi-primary);
+  color: var(--jiyi-primary-text);
   background: var(--jiyi-card);
   border-radius: 999px;
   padding: 6px 18px;
@@ -1073,8 +1201,14 @@ h1, h2, h3 {
 }
 
 .map-floating-card__more {
+  display: block;
   margin-top: 6px;
-  color: var(--jiyi-primary);
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--jiyi-primary-text);
+  cursor: pointer;
 }
 
 /* ---------- 地点搜索联想（表单页） ---------- */
@@ -1106,7 +1240,8 @@ h1, h2, h3 {
   border-bottom: none;
 }
 
-.location-search__item:active {
+.location-search__item:active,
+.location-search__item.is-active {
   background: var(--jiyi-pressed);
 }
 
@@ -1192,7 +1327,7 @@ h1, h2, h3 {
   padding: 18px 16px;
   border-radius: 12px;
   color: #fff;
-  background: linear-gradient(135deg, var(--jiyi-primary), var(--jiyi-primary-light));
+  background: linear-gradient(135deg, var(--jiyi-primary), #e2243a);
   box-shadow: 0 6px 16px rgba(238, 10, 36, 0.25);
 }
 
@@ -1444,7 +1579,8 @@ h1, h2, h3 {
   border: none;
   border-radius: 6px;
   background: none;
-  color: var(--jiyi-primary-light);
+  /* 深灰提示条上的红字：#ff8f99 在两种模式的提示条底色上都 ≥ 4.6:1 */
+  color: #ff8f99;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -1498,7 +1634,7 @@ h1, h2, h3 {
 }
 
 .search-header .adm-search-bar-suffix .adm-button {
-  color: var(--jiyi-primary);
+  color: var(--jiyi-primary-text);
 }
 
 .search-home {
@@ -1554,7 +1690,7 @@ h1, h2, h3 {
 
 .search-mark {
   background: none;
-  color: var(--jiyi-primary);
+  color: var(--jiyi-primary-text);
 }
 
 .record-card__snippet {
@@ -1602,8 +1738,6 @@ h1, h2, h3 {
 }
 
 .review-years .type-pill {
-  border: none;
-  font: inherit;
   font-size: 13px;
 }
 
@@ -1684,7 +1818,7 @@ h1, h2, h3 {
   border: none;
   background: none;
   font-size: 13px;
-  color: var(--jiyi-primary);
+  color: var(--jiyi-primary-text);
   cursor: pointer;
 }
 
@@ -1716,7 +1850,7 @@ h1, h2, h3 {
 }
 
 .monthly-chart__col:focus-visible {
-  outline: 2px solid var(--jiyi-primary);
+  outline: 2px solid var(--jiyi-primary-text);
   outline-offset: -2px;
   border-radius: 4px;
 }
@@ -1945,6 +2079,14 @@ button.review-facts__row {
   border-top-right-radius: 16px;
 }
 
+/* 弹层内容外层（role="dialog"），沿用外层的纵向布局，预览区仍可收缩 */
+.share-poster__dialog {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
 .share-poster__title {
   margin-bottom: 12px;
   font-size: 16px;
@@ -1983,7 +2125,7 @@ button.review-facts__row {
 }
 
 .privacy-content a {
-  color: var(--jiyi-primary);
+  color: var(--jiyi-primary-text);
   word-break: break-all;
 }
 

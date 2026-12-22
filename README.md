@@ -103,6 +103,12 @@ e2e/                        Playwright 端到端测试（helpers.ts 为公共操
   中文、上海时区运行，并屏蔽 Service Worker 与高德 Key。本地默认使用系统安装的 Chrome，没有 Chrome 时先运行
   `npx playwright install chromium`，再设环境变量 `E2E_BUNDLED=1` 运行；CI 中使用 Playwright 自带的 Chromium。失败时的截图和 trace 在 `test-results/`，
   可用 `npx playwright show-trace <trace.zip>` 查看。
+- 无障碍：`e2e/a11y.spec.ts` 用 axe-core 在浅色、深色模式下检查各页面（WCAG 2.1 AA + 最佳实践），新增页面时把路径加进去。
+  写界面时注意：
+  - 可点击的卡片、格子用 `utils/a11y.ts` 的 `pressable()`（补 role、Tab 聚焦、回车 / 空格触发）；内部已有按钮的卡片不能整体做成按钮，改为放一个真正的 `<button>` 作为入口。
+  - 输入框要有 `aria-label`（antd 的 `List.Item prefix` 不是 `<label>`）；多行输入用 `LabeledTextArea`。
+  - 类型色作文字时用 `className="type-ink"` + `typeInkStyle()`，不要直接用类型主色；主色作文字用 `--jiyi-primary-text`。
+  - 每个页面有一个 `<h1>`（`PageNavBar` 的标题即是），其下按 h2、h3 顺序。
 - 部署：main 上检查全部通过后，CI 用 `npm run build:pages` 构建并发布到 GitHub Pages（仓库 Settings → Pages →
   Source 需选「GitHub Actions」）。也可在 Actions 页面手动运行 CI 重新部署。
   - 站点在子路径 `/jiyi/` 下：静态资源路径用 `import.meta.env.BASE_URL` 拼接，路由已设置 `basename`，

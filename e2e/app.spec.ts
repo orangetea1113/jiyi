@@ -25,7 +25,7 @@ test.describe('首次打开与导航', () => {
 
     await page.locator('.record-card').first().click()
     await expect(page).toHaveURL(/\/activities\/mock-/)
-    await page.locator('.adm-nav-bar-back').click()
+    await page.locator('.page-nav-bar__back').click()
     await expect(page).toHaveURL(/view=all/)
     await expect(page.locator('.timeline-all__month').first()).toBeVisible()
   })

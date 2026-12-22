@@ -51,8 +51,8 @@ export default function SharePosterPopup({ poster, onClose }: SharePosterPopupPr
       showCloseButton
     >
       {poster && (
-        <>
-          <div className="share-poster__title">分享图已生成</div>
+        <div className="share-poster__dialog" role="dialog" aria-modal="true" aria-labelledby="share-poster-title">
+          <h2 id="share-poster-title" className="share-poster__title">分享图已生成</h2>
           <div className="share-poster__preview">
             <img src={poster.src} alt="年度回顾分享图" />
           </div>
@@ -67,7 +67,7 @@ export default function SharePosterPopup({ poster, onClose }: SharePosterPopupPr
               </Button>
             )}
           </div>
-        </>
+        </div>
       )}
     </Popup>
   )
