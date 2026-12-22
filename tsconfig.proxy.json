@@ -1,0 +1,22 @@
+{
+  // 高德 Key 代理（proxy/）：Cloudflare Worker 与 Node.js 共用，只依赖标准 fetch / Request / Response
+  "compilerOptions": {
+    "tsBuildInfoFile": "./.tsbuildinfo/tsconfig.proxy.tsbuildinfo",
+    "target": "es2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "skipLibCheck": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["proxy/src"]
+}

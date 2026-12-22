@@ -19,3 +19,6 @@ blob-report/
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Cloudflare Worker 本地状态
+proxy/.wrangler/

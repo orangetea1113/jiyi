@@ -37,6 +37,6 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !isCI,
     timeout: 180_000,
-    env: { VITE_AMAP_KEY: '' },
+    env: { VITE_AMAP_KEY: '', VITE_AMAP_PROXY: '' },
   },
 })

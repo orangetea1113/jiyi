@@ -5,19 +5,25 @@
  * - 录入阶段：本模块负责「地名 → 结构化地点」（名称 + GCJ-02 坐标 + 省市区）
  * - 展示阶段：由 d3-geo 绘制 SVG 地图（components/FootprintMap），不加载高德地图 SDK
  *
- * Key 配置：项目根目录 .env.local 中设置
- *   VITE_AMAP_KEY=你的Key
- * 申请地址：https://console.amap.com（创建应用 → 添加 Key → 服务平台选「Web服务」）
+ * 两种接入方式（项目根目录 .env.local 或 CI 环境变量）：
+ * - VITE_AMAP_PROXY=https://你的代理地址（推荐线上使用）：请求发给 proxy/ 里的代理，由代理加上 Key，
+ *   Key 不出现在前端代码里
+ * - VITE_AMAP_KEY=你的Key（本地开发方便）：浏览器直接请求高德，Key 会被打包进前端代码
+ * 两者都配置时使用代理。
+ * Key 申请：https://console.amap.com（创建应用 → 添加 Key → 服务平台选「Web服务」）
  * 个人开发者认证后，搜索类 API 约每日 5000 次免费额度，个人记录 App 足够。
  *
  * 坐标系说明：返回的坐标为 GCJ-02（国测局坐标），与阿里 DataV GeoJSON
  * 天然匹配，全国尺度展示无需纠偏。
  */
 
-const AMAP_KEY = ((import.meta.env.VITE_AMAP_KEY as string | undefined) ?? '').trim()
+const AMAP_PROXY = ((import.meta.env.VITE_AMAP_PROXY as string | undefined) ?? '').trim().replace(/\/+$/, '')
+// 配置了代理就不再读取 Key：避免两者都设置时 Key 仍被打包进前端
+const AMAP_KEY = AMAP_PROXY ? '' : ((import.meta.env.VITE_AMAP_KEY as string | undefined) ?? '').trim()
+const AMAP_BASE = AMAP_PROXY || 'https://restapi.amap.com'
 
-/** 是否已配置高德 Key（未配置时地点搜索降级为手动输入） */
-export const AMAP_CONFIGURED = AMAP_KEY.length > 0
+/** 是否可以使用地点搜索（未配置代理或 Key 时降级为手动输入） */
+export const AMAP_CONFIGURED = AMAP_PROXY.length > 0 || AMAP_KEY.length > 0
 
 /** POI 结构化结果 */
 export interface AmapPoi {
@@ -61,26 +67,34 @@ export async function searchPoi(
   options: { city?: string; signal?: AbortSignal } = {},
 ): Promise<AmapPoi[]> {
   const { city, signal } = options
-  if (!AMAP_KEY) return []
+  if (!AMAP_CONFIGURED) return []
 
   const params = new URLSearchParams({
-    key: AMAP_KEY,
     keywords,
     offset: '10',
     page: '1',
     extensions: 'base',
   })
   if (city) params.set('city', city)
+  // 走代理时由代理加 Key
+  if (AMAP_KEY) params.set('key', AMAP_KEY)
 
   let res: Response
   try {
-    res = await fetch(`https://restapi.amap.com/v3/place/text?${params.toString()}`, { signal })
+    res = await fetch(`${AMAP_BASE}/v3/place/text?${params.toString()}`, { signal })
   } catch (err) {
     // 取消请求原样抛出，由调用方忽略；断网等网络错误换成可读提示（PWA 离线打开时很常见）
     if (signal?.aborted) throw err
     throw new Error(globalThis.navigator?.onLine === false ? '当前处于离线状态' : '网络连接失败')
   }
-  if (!res.ok) throw new Error(`高德接口请求失败（HTTP ${res.status}）`)
+  if (!res.ok) {
+    // 代理的错误（限流、来源不允许等）与高德同格式，带可读的 info
+    const info = await res
+      .json()
+      .then((d: Partial<AmapPlaceResponse>) => (typeof d.info === 'string' ? d.info : ''))
+      .catch(() => '')
+    throw new Error(info ? `地点搜索失败：${info}` : `高德接口请求失败（HTTP ${res.status}）`)
+  }
 
   const data: AmapPlaceResponse = await res.json()
   if (data.status !== '1') throw new Error(`高德接口错误：${data.info}`)

@@ -24,18 +24,27 @@ npm run build:pages  # 按 GitHub Pages 子路径 /jiyi/ 构建（CI 部署用�
 
 ### 高德地点搜索（可选）
 
-在项目根目录创建 `.env.local`：
-
-```
-VITE_AMAP_KEY=你的Key
-```
-
-Key 在 [高德开放平台](https://console.amap.com) 申请，服务平台选「Web服务」。
 配置后新建记录时可搜索地点，自动回填坐标与省市，用于足迹地图；未配置时地点为普通文本输入。
+Key 在 [高德开放平台](https://console.amap.com) 申请，服务平台选「Web服务」。有两种接入方式：
 
-> 注意：`VITE_` 前缀的变量会被打包进前端代码，Key 对访问者可见，任何人都能拿去消耗调用额度。
-> 「Web服务」Key 只能设 IP 白名单，而请求来自各用户的浏览器，无法用白名单限制；请在高德控制台关注调用量
-> （被盗用耗尽每日配额后，所有用户的地点搜索都会失败），发现异常时重置 Key 并同步更新 GitHub Secret。如需彻底隐藏 Key，要另行部署一个后端代理转发请求。
+- **通过代理（推荐线上使用）**：部署 `proxy/` 里的代理（Cloudflare Worker 或 Node.js，步骤见
+  [proxy/README.md](proxy/README.md)），Key 只保存在代理上，前端只知道代理地址：
+
+  ```
+  VITE_AMAP_PROXY=https://你的代理地址
+  ```
+
+  代理只转发地点搜索一个接口，校验请求来源，按 IP 限流，并把相同的搜索缓存一天以节省额度。
+- **直连（本地开发方便）**：在项目根目录创建 `.env.local`：
+
+  ```
+  VITE_AMAP_KEY=你的Key
+  ```
+
+  `VITE_` 前缀的变量会被打包进前端代码，Key 对访问者可见，任何人都能拿去消耗调用额度
+  （「Web服务」Key 只能设 IP 白名单，无法限制浏览器来源）。不要在公开站点上这样配置。
+
+两者都配置时使用代理，Key 不会被打包。
 
 ## 目录结构
 
@@ -55,6 +64,7 @@ src/
 └── types/                  类型定义
 public/geo/china.topo.json  中国省级行政区 TopoJSON（足迹地图用，由 npm run geo 生成）
 geo-src/china.json          地图源数据（阿里 DataV GeoJSON，不直接发布）
+proxy/                      高德 Key 代理（Cloudflare Worker / Node.js），见 proxy/README.md
 public/favicon.svg          应用图标源文件；pwa-*.png、maskable-icon、apple-touch-icon、favicon.ico 由 npm run icons 生成
 pwa-assets.config.ts        PWA 图标生成配置
 e2e/                        Playwright 端到端测试（helpers.ts 为公共操作）；配置见 playwright.config.ts
@@ -115,10 +125,12 @@ e2e/                        Playwright 端到端测试（helpers.ts 为公共操
     不要在代码里写死以 `/` 开头的资源地址。仓库改名时同步修改 `build:pages` 中的 `--base`。
   - GitHub Pages 不支持单页应用的路径回退，`build:pages` 会把 `index.html` 复制为 `404.html`，
     让 `/jiyi/map` 这类深链接首次打开也能进入应用；之后由 Service Worker 接管。
-  - 高德地点搜索：线上构建从仓库 Secret `VITE_AMAP_KEY` 读取 Key（「Web服务」类型），未配置时地点为普通文本输入。
-    更换 Key 后在 Actions 页面手动运行 CI 重新部署。已安装 PWA 的用户仍在用缓存的旧版本（含旧 Key），
-    需在应用内的更新提示中点击更新（Service Worker 为 prompt 模式）后才会用上新 Key，期间地点搜索可能失败。
-    Key 暴露风险见上文「高德地点搜索」。
+  - 高德地点搜索：线上构建读取仓库变量 `VITE_AMAP_PROXY`（Settings → Secrets and variables → Actions →
+    Variables，填代理地址）；未配置时退回读取 Secret `VITE_AMAP_KEY`（Key 会暴露在前端，不推荐），都没有时地点为普通文本输入。
+    - 用代理时更换 Key 只需更新代理上的配置，前端不用重新部署。
+    - 从 Secret 切换到代理：设置好变量后在 Actions 页面手动运行 CI 重新部署，确认地点搜索正常后
+      删除 Secret `VITE_AMAP_KEY`，并在高德控制台**重置旧 Key**（旧 Key 已经公开过，留在已发布的旧版本代码里），
+      新 Key 只配置在代理上。已安装 PWA 的用户要在应用内点击更新后才会改用代理，期间仍用旧 Key，重置后其地点搜索会失败直到更新。
 
 - 测试与被测文件放在一起（`*.test.ts`），覆盖日期工具、备份解析与合并、坐标归一化、高德结果解析、
   旧数据迁移，以及 store 的完整读写流程（基于 fake-indexeddb）。改动 store / 存储结构时请同步补测试。

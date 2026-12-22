@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { loadEnv } from 'vite'
 import { execSync } from 'node:child_process'
 
 const THEME_COLOR = '#ee0a24'
@@ -26,11 +27,16 @@ function buildInfo() {
 const BUILD_INFO = buildInfo()
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   // 见 src/buildInfo.d.ts
   define: {
     __APP_VERSION__: JSON.stringify(BUILD_INFO.version),
     __APP_COMMIT__: JSON.stringify(BUILD_INFO.commit),
+    // 配置了高德代理时，构建时就把 Key 替换为空：Vite 会把 import.meta.env.VITE_* 直接写进产物，
+    // 只靠运行时判断（services/amap.ts）挡不住 Key 被打包
+    ...(loadEnv(mode, process.cwd(), 'VITE_').VITE_AMAP_PROXY?.trim()
+      ? { 'import.meta.env.VITE_AMAP_KEY': JSON.stringify('') }
+      : {}),
   },
   plugins: [
     react(),
@@ -72,10 +78,10 @@ export default defineConfig({
     // 被测代码都是纯逻辑 / 数据层：Node 环境 + fake-indexeddb，无需模拟 DOM
     environment: 'node',
     setupFiles: ['src/test/setup.ts'],
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'proxy/**/*.test.ts'],
     // 每个测试后还原 vi.stubGlobal / vi.stubEnv / vi.spyOn，避免互相影响
     unstubGlobals: true,
     unstubEnvs: true,
     restoreMocks: true,
   },
-})
+}))

@@ -1,0 +1,12 @@
+# Cloudflare Worker 配置（部署步骤见 proxy/README.md）
+name = "jiyi-amap-proxy"
+main = "src/worker.ts"
+compatibility_date = "2025-01-01"
+
+[vars]
+# 允许调用代理的站点，逗号分隔；本地开发可加 http://localhost:*
+ALLOWED_ORIGINS = "https://orangetea1113.github.io"
+
+# 可选：Workers Rate Limiting（跨实例生效的限流）。未配置时使用单实例内存限流兜底。
+# 配置方式见 https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/
+# 绑定名称须为 LIMITER，例如每个 IP 每分钟 30 次。

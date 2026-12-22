@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-/** AMAP_KEY 在模块加载时读取，每个用例按需设置环境变量后重新导入 */
-async function loadAmap(key = 'test-key') {
+/** Key / 代理地址在模块加载时读取，每个用例按需设置环境变量后重新导入 */
+async function loadAmap(key = 'test-key', proxy = '') {
   vi.stubEnv('VITE_AMAP_KEY', key)
+  vi.stubEnv('VITE_AMAP_PROXY', proxy)
   vi.resetModules()
   return import('./amap')
 }
@@ -90,5 +91,33 @@ describe('searchPoi', () => {
     const controller = new AbortController()
     controller.abort()
     await expect(searchPoi('x', { signal: controller.signal })).rejects.toBe(abortError)
+  })
+
+  describe('通过代理', () => {
+    it('请求发给代理，不带 Key（即使也配置了 Key）', async () => {
+      const fetch = mockFetch({ status: '1', info: 'OK', pois: [] })
+      const amap = await loadAmap('leaked-key', 'https://proxy.example.com/')
+      expect(amap.AMAP_CONFIGURED).toBe(true)
+      await amap.searchPoi('静安寺', { city: '上海' })
+
+      const url = new URL(fetch.mock.calls[0][0])
+      expect(url.origin + url.pathname).toBe('https://proxy.example.com/v3/place/text')
+      expect(url.searchParams.get('key')).toBeNull()
+      expect(url.searchParams.get('keywords')).toBe('静安寺')
+      expect(url.searchParams.get('city')).toBe('上海')
+    })
+
+    it('只配置代理也可以使用', async () => {
+      mockFetch({ status: '1', info: 'OK', pois: [{ name: 'c', location: '1,2' }] })
+      const amap = await loadAmap('', 'https://proxy.example.com')
+      expect(amap.AMAP_CONFIGURED).toBe(true)
+      expect(await amap.searchPoi('x')).toHaveLength(1)
+    })
+
+    it('代理返回的错误显示其中的说明（如限流）', async () => {
+      mockFetch({ status: '0', info: '请求太频繁，请稍后再试' }, { ok: false, status: 429 })
+      const amap = await loadAmap('', 'https://proxy.example.com')
+      await expect(amap.searchPoi('x')).rejects.toThrow('地点搜索失败：请求太频繁，请稍后再试')
+    })
   })
 })
