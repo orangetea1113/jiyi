@@ -19,6 +19,7 @@ import { getPhotoUrl } from '../store/photos'
 import { blobToDataURL, renderWithPhotoFallback } from '../utils/canvas'
 import { recordPosterContent, renderRecordPoster, type RecordPosterOptions } from '../utils/recordPoster'
 import { formatDateForFile } from '../utils/date'
+import { detailRows } from '../utils/details'
 
 type Action = ActionSheetProps['actions'][number]
 
@@ -27,6 +28,7 @@ type Action = ActionSheetProps['actions'][number]
  * - NavBar：返回 + 编辑
  * - 照片轮播（左右滑动，点击全屏预览当前图）
  * - 类型标签 + 标题 + 时间 + 地点 + 花费 + 同行人 + 标签 + 评分 + 感受（同行人、标签可点击查看相关记录）
+ * - 类型专属字段（utils/details）：演出种类、卡司、座位、密室结果、剧本杀角色等；卡司、艺术家可点击查看相关记录
  * - 点击地点：在高德地图中查看 / 导航 / 复制地址
  * - 再记一次：以本条为模板新建（沿用类型、名称、地点）
  * - 生成分享图：票根样式（utils/recordPoster），预览里可选择是否显示感受、同行人
@@ -67,6 +69,7 @@ export default function ActivityDetailPage() {
   }
 
   const typeCfg = getTypeConfig(activity.type)
+  const rows = detailRows(activity)
 
   const handleDelete = () => {
     // 先离开页面再删除，避免删除后瞬间渲染出「记录不存在」；写入失败时 store 已提示，记录仍在
@@ -159,6 +162,33 @@ export default function ActivityDetailPage() {
             </div>
           )}
         </div>
+        {rows.length > 0 && (
+          <dl className="detail-extra">
+            {rows.map((row) => (
+              <div key={row.label} className="detail-extra__row">
+                <dt>
+                  <span aria-hidden="true">{row.icon} </span>
+                  {row.label}
+                </dt>
+                <dd>
+                  {row.text}
+                  {row.names?.list.map((name) => (
+                    <button
+                      type="button"
+                      key={name}
+                      className="detail-info__companion"
+                      onClick={() =>
+                        navigate(`/activities?${row.names!.field === 'cast' ? 'cast' : 'artist'}=${encodeURIComponent(name)}`)
+                      }
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
         {activity.tags.length > 0 && (
           <div className="detail-info__tags">
             {activity.tags.map((name) => (

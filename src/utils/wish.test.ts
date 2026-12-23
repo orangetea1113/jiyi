@@ -47,6 +47,7 @@ describe('想去 → 记录', () => {
       companions: [],
       tags: [],
       note: '',
+      details: {},
       photos: [],
     })
   })

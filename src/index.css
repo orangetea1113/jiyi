@@ -712,6 +712,44 @@ html[data-prefers-color-scheme='dark'] .adm-action-sheet-button-item-danger .adm
   opacity: 0.6;
 }
 
+/* ---------- 表单：类型专属字段（components/DetailFields） ---------- */
+.detail-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.detail-choice {
+  padding: 4px 12px;
+  border: 1px solid var(--jiyi-border);
+  border-radius: 999px;
+  background: var(--jiyi-card);
+  color: var(--jiyi-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.detail-choice[aria-pressed='true'] {
+  border-color: var(--adm-color-primary);
+  background: var(--adm-color-primary);
+  color: #fff;
+}
+
+.detail-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.detail-check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--adm-color-primary);
+}
+
 /* ---------- 表单页 ---------- */
 .form-list {
   --font-size: 15px;
@@ -860,6 +898,36 @@ html[data-prefers-color-scheme='dark'] .adm-action-sheet-button-item-danger .adm
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 6px;
+}
+
+/* 类型专属字段 */
+.detail-extra {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--jiyi-fill);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.detail-extra__row {
+  display: flex;
+  gap: 12px;
+}
+
+.detail-extra__row dt {
+  flex-shrink: 0;
+  width: 7.5em;
+  color: var(--jiyi-text-secondary);
+}
+
+.detail-extra__row dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 0;
+  min-width: 0;
+  color: var(--jiyi-text);
 }
 
 .detail-info__companion {
@@ -1773,6 +1841,7 @@ html[data-prefers-color-scheme='dark'] .adm-action-sheet-button-item-danger .adm
   color: var(--jiyi-primary-text);
 }
 
+.record-card__summary,
 .record-card__snippet {
   font-size: 12px;
   color: var(--jiyi-text-secondary);

@@ -40,6 +40,15 @@ describe('recordPosterContent', () => {
     expect(JSON.stringify(c)).not.toContain('120')
   })
 
+  it('adds a line per filled-in type field', () => {
+    const show = makeActivity({
+      type: 'performance',
+      details: { performance: { genre: 'musical', cast: ['甲', '乙'], seat: '一楼 5 排' } },
+    })
+    expect(recordPosterContent(show, [show], ALL).details).toEqual(['🌟  甲、乙', '💺  一楼 5 排'])
+    expect(recordPosterContent(a, [a], ALL).details).toEqual([])
+  })
+
   it('hides the note and companions when turned off', () => {
     const c = recordPosterContent(a, [a], { note: false, companions: false })
     expect(c.note).toBe('')

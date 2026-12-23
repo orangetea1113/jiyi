@@ -1,15 +1,17 @@
 import { getTypeConfig, resolveType } from '../constants/activityTypes'
 import type { Activity, ActivityType } from '../types'
+import { detailSearchFields } from './details'
 
 /**
  * 记录搜索（纯本地，数据量为个人记录级别，直接线性扫描）
  *
  * 规则：
  * - 关键词按空白拆分，多个关键词需同时命中（AND），每个关键词命中任一字段即可
- * - 搜索字段：标题、地点（名称 / 地址 / 城市 / 省份）、同行人、标签、备注、活动类型名称
+ * - 搜索字段：标题、地点（名称 / 地址 / 城市 / 省份）、同行人、标签、类型专属字段（卡司、艺术家、角色、DM、座位、种类）、
+ *   备注、活动类型名称
  * - 不区分大小写与全角半角（NFKC 归一化），如「ＫＴＶ」能搜到「ktv」
  * - 拼音（传入 pinyin 匹配函数时）：标题、地点、同行人、标签、类型名支持全拼、首字母与混合（shanghai / shbwg / haibo），
- *   支持多音字；命中需覆盖至少 2 个字（按词搜索，避免单个音节的大量误命中）；
+ *   类型专属字段里的名字与种类也支持；支持多音字；命中需覆盖至少 2 个字（按词搜索，避免单个音节的大量误命中）；
  *   备注是长文本，拼音缩写容易误命中（如 gd 命中「疙瘩」），不参与拼音匹配
  * - 结果按活动时间倒序，与时间线一致
  */
@@ -53,7 +55,7 @@ export function parseKeywords(query: string): string[] {
 
 /** 标题之外的命中位置：卡片上额外展示一行，告诉用户为什么搜到这条 */
 export interface SearchSnippet {
-  field: 'location' | 'companions' | 'tags' | 'note'
+  field: 'location' | 'companions' | 'tags' | 'details' | 'note'
   text: string
 }
 
@@ -115,6 +117,7 @@ export function matchActivity(a: Activity, keywords: string[], pinyin: PinyinMat
   const typeLabel = normalizeText(typeLabelRaw)
   const location = normalizeText(locationFields.join('\n'))
   const note = normalizeText(a.note)
+  const detailFields = detailSearchFields(a)
   // 地点各字段分别做拼音匹配，避免首字母缩写跨字段拼出误命中
   const py = (text: string, k: string) => pinyinRange(pinyin, text, k) !== null
 
@@ -131,6 +134,11 @@ export function matchActivity(a: Activity, keywords: string[], pinyin: PinyinMat
     }
     if (a.tags.some((t) => normalizeText(t).includes(k) || py(t, k))) {
       snippet ??= { field: 'tags', text: a.tags.map((t) => `#${t}`).join(' ') }
+      continue
+    }
+    const detail = detailFields.find((f) => f.values.some((v) => normalizeText(v).includes(k) || (f.pinyin && py(v, k))))
+    if (detail) {
+      snippet ??= { field: 'details', text: `${detail.label}：${detail.values.join('、')}` }
       continue
     }
     if (note.includes(k)) {

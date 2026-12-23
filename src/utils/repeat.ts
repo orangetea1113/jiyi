@@ -1,4 +1,5 @@
 import type { Activity, ActivityFormData } from '../types'
+import { repeatDetails } from './details'
 
 /**
  * 「再记一次」：以已有记录为模板新建
@@ -24,6 +25,7 @@ export function repeatFormData(source: Activity, now = Date.now()): ActivityForm
     companions: [],
     tags: [...source.tags],
     note: '',
+    details: repeatDetails(source),
     photos: [],
   }
 }

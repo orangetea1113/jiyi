@@ -1,25 +1,43 @@
 import type { Activity } from '../types'
 
 /**
- * 同行人与自定义标签：都是记录上的一组短文本（Activity.companions / Activity.tags）。
+ * 同行人、自定义标签、卡司（演出）、艺术家 / 主题（展览）：都是记录上的一组短文本。
+ * 前两项在 Activity.companions / tags，后两项在类型专属字段 details 里（见 utils/details）。
  *
  * - 每项去掉首尾空白、合并连续空白；标签去掉开头的「#」（展示时再加）
  * - 同一条记录内去重：不区分大小写与全角半角（「Tom」「ｔｏｍ」视为同一个），保留先出现的写法
  * - 单项最长 MAX_LABEL_LENGTH 个字，每条记录最多 MAX_LABELS 项
  */
 
-export type LabelField = 'companions' | 'tags'
+export type LabelField = 'companions' | 'tags' | 'cast' | 'artists'
 
 export const MAX_LABEL_LENGTH = 20
 export const MAX_LABELS = 10
 
 /**
  * 输入时的分隔符：中英文逗号、顿号、分号、换行；
- * 标签另外按空格分隔（方便输入「#约会 #二刷」），同行人不按空格分隔（英文名字里可能有空格）
+ * 标签另外按空格分隔（方便输入「#约会 #二刷」），名字类不按空格分隔（英文名字里可能有空格）
  */
+const NAME_SEPARATORS = /[,，、;；\n]/
 const SEPARATORS: Record<LabelField, RegExp> = {
-  companions: /[,，、;；\n]/,
+  companions: NAME_SEPARATORS,
   tags: /[,，、;；\s]/,
+  cast: NAME_SEPARATORS,
+  artists: NAME_SEPARATORS,
+}
+
+/** 记录上某一组的值 */
+export function labelValues(a: Activity, field: LabelField): readonly string[] {
+  switch (field) {
+    case 'companions':
+      return a.companions
+    case 'tags':
+      return a.tags
+    case 'cast':
+      return a.details.performance?.cast ?? []
+    case 'artists':
+      return a.details.exhibition?.artists ?? []
+  }
 }
 
 /** 去重用的键 */
@@ -67,7 +85,7 @@ export interface LabelStat {
 export function countLabels(activities: readonly Activity[], field: LabelField): LabelStat[] {
   const stats = new Map<string, LabelStat>()
   for (const a of activities) {
-    for (const name of a[field]) {
+    for (const name of labelValues(a, field)) {
       const key = labelKey(name)
       const s = stats.get(key)
       if (!s) stats.set(key, { name, count: 1, lastTime: a.startTime })
@@ -100,6 +118,6 @@ export function labelSuggestions(
 /** 展示：自定义标签带「#」 */
 export const labelText = (name: string, field: LabelField) => (field === 'tags' ? `#${name}` : name)
 
-/** 记录是否包含某项（列表页按同行人 / 标签筛选） */
+/** 记录是否包含某项（列表页按同行人 / 标签 / 卡司 / 艺术家筛选） */
 export const hasLabel = (a: Activity, field: LabelField, name: string) =>
-  a[field].some((x) => labelKey(x) === labelKey(name))
+  labelValues(a, field).some((x) => labelKey(x) === labelKey(name))

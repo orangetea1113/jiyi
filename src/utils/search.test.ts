@@ -235,3 +235,33 @@ describe('pinyin search', () => {
     ])
   })
 })
+
+describe('type fields', () => {
+  const pinyin = PinyinMatch.match
+  const show = makeActivity({
+    title: '一个陌生女人的来信',
+    type: 'performance',
+    note: '',
+    details: { performance: { genre: 'drama', cast: ['黄湘丽'], seat: '二楼 3 排' } },
+  })
+  const script = makeActivity({
+    title: '年轮',
+    type: 'script_kill',
+    note: '',
+    details: { script_kill: { genre: 'emotional', role: '林晚', murderer: false, won: null, hours: null, dm: '阿凯' } },
+  })
+
+  it('finds records by cast, role, DM, seat and genre, and says which field matched', () => {
+    expect(matchActivity(show, ['黄湘丽'])?.snippet).toEqual({ field: 'details', text: '卡司：黄湘丽' })
+    expect(matchActivity(show, ['huangxiangli'], pinyin)?.snippet?.field).toBe('details')
+    expect(matchActivity(show, ['二楼'])?.snippet).toEqual({ field: 'details', text: '座位：二楼 3 排' })
+    expect(matchActivity(show, ['话剧'])?.snippet?.text).toBe('演出种类：话剧')
+    expect(matchActivity(script, ['林晚'])?.snippet?.text).toBe('角色：林晚')
+    expect(matchActivity(script, ['akai'], pinyin)?.snippet?.text).toBe('DM：阿凯')
+    expect(matchActivity(script, ['情感本'])).not.toBeNull()
+  })
+
+  it('does not match pinyin against the seat', () => {
+    expect(matchActivity(show, ['erlou'], pinyin)).toBeNull()
+  })
+})

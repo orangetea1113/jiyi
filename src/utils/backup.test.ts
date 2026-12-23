@@ -39,6 +39,16 @@ describe('parseBackup', () => {
     expect(() => parseBackup(json('text'))).toThrow('文件格式不正确')
   })
 
+  it('keeps the type fields of the record type only', () => {
+    const show = makeActivity({ type: 'performance' })
+    const raw = { ...show, details: { performance: { genre: 'musical', cast: ['甲'], seat: '' }, escape_room: { cleared: true } } }
+    const old = { ...show, id: 'old' } as Record<string, unknown>
+    delete old.details // 旧版本导出的备份没有这一项
+    const { activities } = parseBackup(json([raw, old]))
+    expect(activities[0].details).toEqual({ performance: { genre: 'musical', cast: ['甲'], seat: '' } })
+    expect(activities[1].details).toEqual({})
+  })
+
   it('skips records missing required fields or with unknown type', () => {
     const ok = makeActivity()
     const { activities, skipped } = parseBackup(

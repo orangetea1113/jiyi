@@ -26,6 +26,57 @@ export interface CustomType {
   updatedAt: number
 }
 
+/*
+ * 类型专属字段（见 utils/details）：只有内置的演出、密室、剧本杀、展览有；全部选填。
+ * 记录上只保存与其类型对应的一组，全空时不保存。
+ */
+export type PerformanceGenre = 'drama' | 'musical' | 'concert' | 'festival' | 'standup' | 'dance' | 'opera' | 'other'
+
+export interface PerformanceDetails {
+  genre: PerformanceGenre | null
+  /** 卡司（演员名字），规则同同行人，见 utils/labels */
+  cast: string[]
+  /** 座位，如「一楼 5 排 12 座」 */
+  seat: string
+}
+
+export type ScareLevel = 'none' | 'mild' | 'medium' | 'heavy'
+
+export interface EscapeRoomDetails {
+  /** 是否通关；null 表示没填 */
+  cleared: boolean | null
+  /** 用时（分钟，正整数） */
+  minutes: number | null
+  scare: ScareLevel | null
+}
+
+export type ScriptGenre = 'mystery' | 'emotional' | 'fun' | 'mechanic' | 'horror' | 'faction'
+
+export interface ScriptKillDetails {
+  genre: ScriptGenre | null
+  /** 我扮演的角色 */
+  role: string
+  /** 我是凶手 */
+  murderer: boolean
+  /** 结果：凶手为「藏住了」，平民为「盘对了」；null 表示没填 */
+  won: boolean | null
+  /** 时长（小时，最多一位小数） */
+  hours: number | null
+  dm: string
+}
+
+export interface ExhibitionDetails {
+  /** 艺术家 / 主题，规则同同行人 */
+  artists: string[]
+}
+
+export interface ActivityDetails {
+  performance?: PerformanceDetails
+  escape_room?: EscapeRoomDetails
+  script_kill?: ScriptKillDetails
+  exhibition?: ExhibitionDetails
+}
+
 /** 单条活动记录 */
 export interface Activity {
   id: string
@@ -48,6 +99,8 @@ export interface Activity {
   /** 自定义标签（不含「#」），见 utils/labels */
   tags: string[]
   note: string
+  /** 类型专属字段（见上方 ActivityDetails） */
+  details: ActivityDetails
   /**
    * 照片引用：照片库（IndexedDB photos 存储）中的 id，
    * 或可直接显示的 URL（示例数据的内联 SVG）。见 utils/photoRef

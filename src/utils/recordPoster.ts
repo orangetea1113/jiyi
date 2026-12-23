@@ -1,13 +1,14 @@
 import type { Activity } from '../types'
 import { getTypeConfig, PRIMARY_COLOR, resolveType, typeBg } from '../constants/activityTypes'
 import { typeInks } from './contrast'
+import { posterDetailLines } from './details'
 import { canvasToJpeg, drawCover, fitText, font, loadImage, roundRect, wrapText } from './canvas'
 
 /**
  * 单条记录分享图：票根样式（Canvas 2D 绘制，宽 1080px，高度随内容变化）。
  *
  * 版式：类型色渐变底 + 白色票面；票面上方是第一张照片（没有照片时是类型图标），
- * 中间是标题、时间、地点、同行人、评分与感受，撕口虚线下方的存根写着编号。
+ * 中间是标题、时间、地点、类型专属字段（卡司、座位、密室结果、剧本杀角色等）、同行人、评分与感受，撕口虚线下方的存根写着编号。
  * 不画花费。感受、同行人由用户在预览里决定是否显示。
  *
  * recordPosterContent 决定画什么（纯函数，可测试），renderRecordPoster 负责画。
@@ -26,6 +27,8 @@ export interface RecordPosterContent {
   /** 「2026年8月18日 周二 19:30」 */
   date: string
   place: string
+  /** 类型专属字段，每项一行（已带图标），见 utils/details */
+  details: string[]
   /** 「和 小林、小王」，不显示时为空 */
   companions: string
   /** 0 表示未评分 */
@@ -72,6 +75,7 @@ export function recordPosterContent(
     type: { icon: typeCfg.icon, label: typeCfg.label, color: typeCfg.color },
     date: formatPosterDate(activity.startTime),
     place: activity.locationName || activity.city || '',
+    details: posterDetailLines(activity),
     companions: options.companions && activity.companions.length ? `和 ${activity.companions.join('、')}` : '',
     rating: activity.rating,
     note: options.note ? activity.note.trim() : '',
@@ -138,6 +142,7 @@ export async function renderRecordPoster(c: RecordPosterContent): Promise<Blob> 
   const meta = [
     `📅  ${c.date}`,
     c.place && `📍  ${c.place}`,
+    ...c.details,
     c.companions && `👥  ${c.companions}`,
   ]
     .filter(Boolean)

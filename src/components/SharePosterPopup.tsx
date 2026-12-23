@@ -59,7 +59,8 @@ export default function SharePosterPopup({ poster, alt, onClose, children }: Sha
       {poster && (
         <div className="share-poster__dialog" role="dialog" aria-modal="true" aria-labelledby="share-poster-title">
           <h2 id="share-poster-title" className="share-poster__title">分享图已生成</h2>
-          <div className="share-poster__preview">
+          {/* 长图会出现滚动条：可聚焦，键盘也能上下滚动 */}
+          <div className="share-poster__preview" tabIndex={0} role="region" aria-label="分享图预览">
             <img src={poster.src} alt={alt} />
           </div>
           <div className="share-poster__hint">长按图片可保存或直接发送给朋友</div>

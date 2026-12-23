@@ -5,6 +5,7 @@ import { toCustomTypes } from './customTypes'
 import { normalizeCost } from './cost'
 import { normalizeLabels } from './labels'
 import { normalizeDeadline } from './wish'
+import { normalizeDetails } from './details'
 
 /** 导入方式：合并（按 id 去重，保留较新的版本）/ 覆盖（替换全部现有记录） */
 export type ImportMode = 'merge' | 'replace'
@@ -60,6 +61,8 @@ export function toActivity(raw: unknown): Activity | null {
     companions: normalizeLabels(r.companions, 'companions'),
     tags: normalizeLabels(r.tags, 'tags'),
     note: strOr(r.note),
+    // 只保留与类型对应的一组；类型不存在（如自定义类型）时为空
+    details: normalizeDetails(r.details, r.type),
     photos: Array.isArray(r.photos) ? r.photos.filter(isStr) : [],
     createdAt,
     updatedAt: isNum(r.updatedAt) ? r.updatedAt : createdAt,

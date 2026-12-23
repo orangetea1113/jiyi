@@ -45,6 +45,7 @@ export function wishToActivityForm(w: Wish, now = Date.now()): ActivityFormData 
     companions: [],
     tags: [],
     note: '',
+    details: {},
     photos: [],
   }
 }

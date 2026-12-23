@@ -22,6 +22,7 @@ export function makeActivity(overrides: Partial<Activity> = {}): Activity {
     companions: [],
     tags: [],
     note: '',
+    details: {},
     photos: [],
     createdAt: t,
     updatedAt: t,

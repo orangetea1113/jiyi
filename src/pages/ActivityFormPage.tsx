@@ -20,6 +20,8 @@ import { repeatFormData } from '../utils/repeat'
 import { costToInput, parseCostInput, sanitizeCostInput } from '../utils/cost'
 import { labelSuggestions } from '../utils/labels'
 import LabelInput from '../components/LabelInput'
+import DetailFields from '../components/DetailFields'
+import { normalizeDetails } from '../utils/details'
 import { poiToastText, withLocationName, withPoi } from '../utils/locationForm'
 import { wishToActivityForm } from '../utils/wish'
 import { useWish, useWishStore } from '../store/useWishStore'
@@ -100,10 +102,10 @@ function toFormData(
   if (wish) return wishToActivityForm(wish)
   if (existing) {
     const { title, startTime, locationName, address, latitude, longitude } = existing
-    const { province, city, rating, cost, companions, tags, note, photos } = existing
+    const { province, city, rating, cost, companions, tags, note, details, photos } = existing
     return {
       title, type: existing.type, startTime, locationName, address, latitude, longitude,
-      province, city, rating, cost, companions, tags, note, photos,
+      province, city, rating, cost, companions, tags, note, details, photos,
     }
   }
   const now = new Date()
@@ -123,23 +125,29 @@ function toFormData(
     companions: [],
     tags: [],
     note: '',
+    details: {},
     photos: [],
   }
 }
 
-/** 去掉首尾空白后的最终数据 */
+/**
+ * 去掉首尾空白后的最终数据。
+ * 类型专属字段只取当前类型的一组（表单里可能留着切换前其它类型填的内容，切回去还能看到）
+ */
 const normalize = (form: ActivityFormData): ActivityFormData => ({
   ...form,
   title: form.title.trim(),
   locationName: form.locationName.trim(),
   address: form.address.trim(),
   note: form.note.trim(),
+  details: normalizeDetails(form.details, form.type),
 })
 
 const isSameForm = (a: ActivityFormData, b: ActivityFormData) =>
   (Object.keys(a) as (keyof ActivityFormData)[]).every((k) => {
     const x = a[k]
     const y = b[k]
+    if (k === 'details') return JSON.stringify(x) === JSON.stringify(y)
     return Array.isArray(x) && Array.isArray(y) ? x.join('\n') === y.join('\n') : x === y
   })
 
@@ -390,6 +398,13 @@ function ActivityForm({ existing, source, wish, type }: ActivityFormProps) {
             clearable
           />
         </List.Item>
+
+        <DetailFields
+          type={form.type}
+          details={form.details}
+          onChange={(details) => setField('details', details)}
+          activities={allActivities}
+        />
 
         <List.Item
           prefix="活动时间"
