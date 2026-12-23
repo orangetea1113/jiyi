@@ -1,30 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { makeActivity } from '../test/factories'
 import { buildYearReview } from './yearReview'
-import { fitText, posterContent, posterHeight } from './reviewPoster'
+import { posterContent, posterHeight } from './reviewPoster'
 
 const at = (m: number, d: number) => new Date(2026, m - 1, d, 19).getTime()
-/** 每个字符宽 10（emoji 也按一个字符算） */
-const measure = (s: string) => Array.from(s).length * 10
-
-describe('fitText', () => {
-  it('keeps text that fits', () => {
-    expect(fitText('上海大剧院', 50, measure)).toBe('上海大剧院')
-  })
-
-  it('truncates with an ellipsis to the longest prefix that fits', () => {
-    expect(fitText('上海大剧院歌剧魅影', 50, measure)).toBe('上海大剧…')
-  })
-
-  it('never splits an emoji in half', () => {
-    expect(fitText('🎭🎭🎭🎭', 30, measure)).toBe('🎭🎭…')
-  })
-
-  it('falls back to just the ellipsis when nothing fits', () => {
-    expect(fitText('上海', 5, measure)).toBe('…')
-  })
-})
-
 describe('posterContent', () => {
   const place = { locationName: '上海图书馆', latitude: 31.2069, longitude: 121.4441, province: '上海市', city: '上海市' }
   const list = [

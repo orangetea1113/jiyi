@@ -1,11 +1,11 @@
 import { PRIMARY_COLOR } from '../constants/activityTypes'
 import type { YearReview } from './yearReview'
+import { canvasToJpeg, drawCover, fitText, font, loadImage, roundRect } from './canvas'
 
 /**
  * 年度回顾分享图（Canvas 2D 直接绘制，宽 1080px，高度随内容变化）
  *
- * 不截取页面 DOM（html2canvas 等对 emoji、系统字体、dataURL 图片的还原都不稳定），
- * 而是按固定版式重新绘制：posterContent 决定画什么（纯函数，可测试），renderPoster 负责画。
+ * posterContent 决定画什么（纯函数，可测试），renderPoster 负责画。共用的绘制工具见 utils/canvas。
  */
 
 export interface PosterContent {
@@ -54,26 +54,11 @@ export function posterContent(r: YearReview): PosterContent {
   }
 }
 
-/** 超出宽度时截断并加「…」（measure 返回文本绘制宽度） */
-export function fitText(text: string, maxWidth: number, measure: (s: string) => number): string {
-  if (measure(text) <= maxWidth) return text
-  const chars = Array.from(text) // 按码点切，避免把 emoji 切成半个
-  let lo = 0
-  let hi = chars.length
-  while (lo < hi) {
-    const mid = Math.ceil((lo + hi) / 2)
-    if (measure(chars.slice(0, mid).join('') + '…') <= maxWidth) lo = mid
-    else hi = mid - 1
-  }
-  return chars.slice(0, lo).join('') + '…'
-}
-
 // ---------------- 绘制 ----------------
 
 const W = 1080
 const PAD = 48
 const CARD_PAD = 44
-const FONT_FAMILY = `-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', system-ui, sans-serif`
 const TEXT = '#323233'
 const TEXT_2 = '#969799'
 const BG = '#f7f8fa'
@@ -89,8 +74,6 @@ const HIGHLIGHT_ROW_H = 76
 const PHOTO_GAP = 20
 const FOOTER_H = 150
 
-const font = (size: number, weight = 400) => `${weight} ${size}px ${FONT_FAMILY}`
-
 /** 第二张卡片（类型 + 年度之最）的高度 */
 const summaryHeight = (c: PosterContent) =>
   CARD_PAD + CARD_TITLE_H + c.topTypes.length * TYPE_ROW_H + (c.highlights.length ? 32 + c.highlights.length * HIGHLIGHT_ROW_H : 0) + CARD_PAD - 16
@@ -100,44 +83,6 @@ const photoSize = () => (W - PAD * 2 - PHOTO_GAP * 2) / 3
 /** 整张图的高度 */
 export function posterHeight(c: PosterContent): number {
   return HEADER_H + 40 + MONTHLY_H + 32 + summaryHeight(c) + (c.photos.length ? 32 + photoSize() : 0) + FOOTER_H
-}
-
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number | number[]) {
-  ctx.beginPath()
-  // roundRect 需要 Safari 16 / Firefox 112 及以上，更老的浏览器退化为直角
-  if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, w, h, r)
-  else ctx.rect(x, y, w, h)
-}
-
-function loadImage(src: string): Promise<HTMLImageElement | null> {
-  const img = new Image()
-  img.src = src
-  return img.decode().then(
-    () => img,
-    () => null, // 单张图片损坏不影响整张分享图
-  )
-}
-
-/** 以 object-fit: cover 的方式把图片画进圆角方块 */
-function drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, size: number, r: number) {
-  const s = Math.min(img.naturalWidth, img.naturalHeight)
-  const sx = (img.naturalWidth - s) / 2
-  const sy = (img.naturalHeight - s) / 2
-  ctx.save()
-  roundRect(ctx, x, y, size, size, r)
-  ctx.clip()
-  ctx.drawImage(img, sx, sy, s, s, x, y, size, size)
-  ctx.restore()
-}
-
-/** Blob 转 dataURL（分享图预览用） */
-export function blobToDataURL(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result as string)
-    reader.onerror = () => reject(reader.error ?? new Error('图片读取失败'))
-    reader.readAsDataURL(blob)
-  })
 }
 
 export async function renderPoster(c: PosterContent): Promise<Blob> {
@@ -289,7 +234,7 @@ export async function renderPoster(c: PosterContent): Promise<Blob> {
     photos.forEach((img, i) => {
       const x = PAD + i * (size + PHOTO_GAP)
       if (img) {
-        drawCover(ctx, img, x, y, size, 24)
+        drawCover(ctx, img, x, y, size, size, 24)
       } else {
         ctx.fillStyle = BORDER
         roundRect(ctx, x, y, size, size, 24)
@@ -306,8 +251,5 @@ export async function renderPoster(c: PosterContent): Promise<Blob> {
   ctx.fillText('迹忆 · 记录每一次线下奇遇', W / 2, y + FOOTER_H / 2 + 16)
   ctx.textAlign = 'left'
 
-  return new Promise((resolve, reject) =>
-    // JPEG：带照片时比 PNG 小得多，社交软件也会再压缩一次
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('图片生成失败'))), 'image/jpeg', 0.92),
-  )
+  return canvasToJpeg(canvas)
 }

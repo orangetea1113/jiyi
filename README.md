@@ -57,7 +57,7 @@ src/
 ├── store/                  Zustand store、IndexedDB 持久化层（db.ts）、照片库读取与上传（photos.ts）、旧版 localStorage 数据迁移（legacy.ts）
 ├── services/amap.ts        高德 POI 搜索
 ├── hooks/                  useBack 安全返回（无应用内历史时回退到兜底页）、usePhotoUrls 照片引用 → 可显示的 URL
-├── utils/                  日期、图片压缩、轻提示与确认弹窗、备份导入导出、地点坐标、搜索匹配与搜索历史、年度回顾统计
+├── utils/                  日期、图片压缩、轻提示与确认弹窗、备份导入导出、地点坐标、搜索匹配与搜索历史、年度回顾统计、分享图绘制
 ├── constants/              活动类型配置
 ├── data/mockData.ts        演示数据（首次打开时写入）
 ├── test/                   测试初始化（fake-indexeddb、内存 localStorage）与测试数据工厂
@@ -148,8 +148,10 @@ e2e/                        Playwright 端到端测试（helpers.ts 为公共操
   不要直接用归一化后字符串的下标切原文（「…」「㎡」等字符归一化后长度会变）。
 - 年度回顾（`/review?year=`，懒加载）的统计在 `utils/yearReview.ts`，页面只负责展示。从回顾跳到记录列表时带上
   `year` 参数（`/activities?type=&year=`），保证列表条数与回顾中的数字一致。
-- 年度回顾分享图由 `utils/reviewPoster.ts` 用 Canvas 2D 按固定版式重新绘制（1080px 宽 JPEG），不截取页面 DOM；
-  `posterContent` 决定画什么（有单测），`renderPoster` 负责绘制。支持文件分享的浏览器调起系统分享面板，
+- 分享图（年度回顾 `utils/reviewPoster.ts`、单条记录的票根 `utils/recordPoster.ts`）用 Canvas 2D 按固定版式
+  重新绘制（1080px 宽 JPEG），不截取页面 DOM；共用的折行、截断、照片裁剪在 `utils/canvas.ts`。
+  `posterContent` / `recordPosterContent` 决定画什么（有单测），`renderPoster` / `renderRecordPoster` 负责绘制。
+  单条记录的分享图不含花费，感受与同行人可在预览里关掉。支持文件分享的浏览器调起系统分享面板，
   否则下载或长按预览图保存（微信内置浏览器不能下载，预览图用 dataURL 以便长按保存）。
 - 地图数据修改后运行 `npm run geo` 重新生成 `public/geo/china.topo.json`。**不要加 `-simplify`**：
   按比例简化会删掉南海诸岛、沿海岛屿和九段线线段，`chinaMap.test.ts` 会校验多边形数量与源数据一致。

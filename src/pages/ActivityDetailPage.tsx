@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ActionSheet, Button, Image, ImageViewer, Rate, Swiper, Tag, type ActionSheetProps } from 'antd-mobile'
-import { useActivity } from '../store/useActivityStore'
+import { useActivity, useActivityStore } from '../store/useActivityStore'
 import { deleteWithUndo } from '../store/deleteWithUndo'
 import { getTypeConfig, typeInkStyle } from '../constants/activityTypes'
 import { formatDateTime } from '../utils/date'
@@ -14,6 +14,11 @@ import { copyText } from '../utils/clipboard'
 import { formatCost } from '../utils/cost'
 import { labelText } from '../utils/labels'
 import { toast } from '../utils/toast'
+import SharePosterPopup, { type Poster } from '../components/SharePosterPopup'
+import { getPhotoUrl } from '../store/photos'
+import { blobToDataURL, renderWithPhotoFallback } from '../utils/canvas'
+import { recordPosterContent, renderRecordPoster, type RecordPosterOptions } from '../utils/recordPoster'
+import { formatDateForFile } from '../utils/date'
 
 type Action = ActionSheetProps['actions'][number]
 
@@ -24,6 +29,7 @@ type Action = ActionSheetProps['actions'][number]
  * - 类型标签 + 标题 + 时间 + 地点 + 花费 + 同行人 + 标签 + 评分 + 感受（同行人、标签可点击查看相关记录）
  * - 点击地点：在高德地图中查看 / 导航 / 复制地址
  * - 再记一次：以本条为模板新建（沿用类型、名称、地点）
+ * - 生成分享图：票根样式（utils/recordPoster），预览里可选择是否显示感受、同行人
  * - 删除（底部提示条可撤销）
  */
 export default function ActivityDetailPage() {
@@ -33,8 +39,32 @@ export default function ActivityDetailPage() {
   const activity = useActivity(id)
   const photos = usePhotoUrls(activity?.photos ?? [], 'full').map((url) => url ?? '')
   const [locationSheetVisible, setLocationSheetVisible] = useState(false)
+  const allActivities = useActivityStore((s) => s.activities)
+  const [poster, setPoster] = useState<Poster | null>(null)
+  const [posterOptions, setPosterOptions] = useState<RecordPosterOptions>({ note: true, companions: true })
+  const [generating, setGenerating] = useState(false)
 
   if (!activity) return <NotFoundView title="记录详情" />
+
+  const generatePoster = async (options: RecordPosterOptions) => {
+    if (generating) return
+    setGenerating(true)
+    setPosterOptions(options)
+    try {
+      const content = recordPosterContent(activity, allActivities, options)
+      // 照片引用 → 可绘制的 URL（照片库中已不存在时不画照片）
+      content.photo = content.photo ? ((await getPhotoUrl(content.photo, 'full')) ?? null) : null
+      const blob = await renderWithPhotoFallback((withPhoto) =>
+        renderRecordPoster(withPhoto ? content : { ...content, photo: null }),
+      )
+      const file = new File([blob], `jiyi-${formatDateForFile(new Date(activity.startTime))}.jpg`, { type: blob.type })
+      setPoster({ src: await blobToDataURL(blob), file })
+    } catch (err) {
+      toast.fail(err instanceof Error ? err.message : '分享图生成失败')
+    } finally {
+      setGenerating(false)
+    }
+  }
 
   const typeCfg = getTypeConfig(activity.type)
 
@@ -176,10 +206,48 @@ export default function ActivityDetailPage() {
         >
           🔁 再记一次
         </Button>
+        <Button
+          block
+          shape="rounded"
+          loading={generating && poster === null}
+          loadingText="正在生成"
+          onClick={() => void generatePoster(posterOptions)}
+        >
+          📤 生成分享图
+        </Button>
         <Button color="danger" fill="outline" block shape="rounded" onClick={handleDelete}>
           删除记录
         </Button>
       </div>
+
+      <SharePosterPopup poster={poster} alt={`「${activity.title}」分享图`} onClose={() => setPoster(null)}>
+        {(activity.note.trim() || activity.companions.length > 0) && (
+          <div className="share-poster__options" role="group" aria-label="分享图显示的内容">
+            {activity.note.trim() && (
+              <label className="share-poster__option">
+                <input
+                  type="checkbox"
+                  checked={posterOptions.note}
+                  disabled={generating}
+                  onChange={(e) => void generatePoster({ ...posterOptions, note: e.target.checked })}
+                />
+                显示我的感受
+              </label>
+            )}
+            {activity.companions.length > 0 && (
+              <label className="share-poster__option">
+                <input
+                  type="checkbox"
+                  checked={posterOptions.companions}
+                  disabled={generating}
+                  onChange={(e) => void generatePoster({ ...posterOptions, companions: e.target.checked })}
+                />
+                显示同行人
+              </label>
+            )}
+          </div>
+        )}
+      </SharePosterPopup>
     </div>
   )
 }

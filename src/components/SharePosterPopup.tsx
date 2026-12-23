@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Button, Popup } from 'antd-mobile'
 import { toast } from '../utils/toast'
 
@@ -9,7 +10,11 @@ export interface Poster {
 
 interface SharePosterPopupProps {
   poster: Poster | null
+  /** 预览图的替代文字，如「年度回顾分享图」 */
+  alt: string
   onClose: () => void
+  /** 预览下方的选项（如是否显示感受），改动后由调用方重新生成 poster */
+  children?: ReactNode
 }
 
 /** 系统分享面板能否直接发送图片文件（多数手机浏览器支持，桌面浏览器多数不支持） */
@@ -19,8 +24,9 @@ const canShareFile = (file: File) => typeof navigator.canShare === 'function' &&
  * 分享图预览：
  * - 支持文件分享时，「分享给朋友」调起系统分享面板
  * - 「保存图片」触发下载；微信等内置浏览器不能下载，提示长按图片保存
+ * - children 放在预览与按钮之间（选项）
  */
-export default function SharePosterPopup({ poster, onClose }: SharePosterPopupProps) {
+export default function SharePosterPopup({ poster, alt, onClose, children }: SharePosterPopupProps) {
   const share = async () => {
     if (!poster) return
     try {
@@ -54,9 +60,10 @@ export default function SharePosterPopup({ poster, onClose }: SharePosterPopupPr
         <div className="share-poster__dialog" role="dialog" aria-modal="true" aria-labelledby="share-poster-title">
           <h2 id="share-poster-title" className="share-poster__title">分享图已生成</h2>
           <div className="share-poster__preview">
-            <img src={poster.src} alt="年度回顾分享图" />
+            <img src={poster.src} alt={alt} />
           </div>
           <div className="share-poster__hint">长按图片可保存或直接发送给朋友</div>
+          {children}
           <div className="share-poster__actions">
             <Button block shape="rounded" onClick={save}>
               保存图片

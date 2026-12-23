@@ -12,7 +12,8 @@ import PageNavBar from '../components/PageNavBar'
 import EmptyState from '../components/EmptyState'
 import MonthlyChart from '../components/MonthlyChart'
 import SharePosterPopup, { type Poster } from '../components/SharePosterPopup'
-import { blobToDataURL, posterContent, renderPoster } from '../utils/reviewPoster'
+import { posterContent, renderPoster } from '../utils/reviewPoster'
+import { blobToDataURL, renderWithPhotoFallback } from '../utils/canvas'
 import { toast } from '../utils/toast'
 
 /**
@@ -43,11 +44,9 @@ export default function ReviewPage() {
       // 照片引用 → 可绘制的 URL（照片库中已不存在的跳过）
       const photoUrls = await Promise.all(content.photos.map((ref) => getPhotoUrl(ref, 'full')))
       content.photos = photoUrls.filter((url): url is string => Boolean(url))
-      const blob = await renderPoster(content).catch((err: unknown) => {
-        // 个别浏览器（老版 Safari）画过 SVG 图片后画布被标记为不可导出：去掉照片再生成一次
-        if (err instanceof DOMException && err.name === 'SecurityError') return renderPoster({ ...content, photos: [] })
-        throw err
-      })
+      const blob = await renderWithPhotoFallback((withPhotos) =>
+        renderPoster(withPhotos ? content : { ...content, photos: [] }),
+      )
       const file = new File([blob], `jiyi-${year}-review.jpg`, { type: blob.type })
       setPoster({ src: await blobToDataURL(blob), file })
     } catch (err) {
@@ -282,7 +281,7 @@ export default function ReviewPage() {
         </div>
       )}
 
-      <SharePosterPopup poster={poster} onClose={() => setPoster(null)} />
+      <SharePosterPopup poster={poster} alt="年度回顾分享图" onClose={() => setPoster(null)} />
     </div>
   )
 }
