@@ -8,6 +8,7 @@ import TypeFilterBar from '../components/TypeFilterBar'
 import ActivityCard from '../components/ActivityCard'
 import EmptyState from '../components/EmptyState'
 import CalendarGrid from '../components/CalendarGrid'
+import OnThisDayCard from '../components/OnThisDayCard'
 import {
   formatMonthParam,
   formatMonthTitle,
@@ -26,6 +27,7 @@ const isViewMode = (v: string | null): v is ViewMode => VIEW_MODES.includes(v as
  * 首页 — 时间线 / 日历视图
  *
  * - 顶部搜索入口（进入 /search）
+ * - 那年今日：往年今天的记录（没有时不显示，不受类型筛选影响）
  * - 月份导航（前/后切换；「全部」视图不显示）
  * - 列表 / 日历 / 全部 视图切换：「全部」按月分组列出所有记录，点月份标题跳到该月列表
  * - 视图与月份记在 URL（?view= / ?month=2026-08），从详情页返回时保持不变
@@ -121,6 +123,8 @@ export default function HomePage() {
           🔍 搜索标题、地点、城市、备注
         </button>
       </div>
+
+      <OnThisDayCard activities={activities} />
 
       {viewMode !== 'all' && (
         <MonthNavigator
