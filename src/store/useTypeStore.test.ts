@@ -56,7 +56,7 @@ describe('自定义类型', () => {
     )
     await app.wishes().addWish({
       title: '想去', type: t.id, locationName: '', address: '', latitude: null, longitude: null,
-      province: null, city: null, note: '',
+      province: null, city: null, note: '', deadline: null,
     })
     expect(app.countTypeUsage(t.id)).toEqual({ activities: 1, wishes: 1 })
 

@@ -4,6 +4,7 @@ import type { Activity, CustomType, Wish } from '../types'
 import { toCustomTypes } from './customTypes'
 import { normalizeCost } from './cost'
 import { normalizeLabels } from './labels'
+import { normalizeDeadline } from './wish'
 
 /** 导入方式：合并（按 id 去重，保留较新的版本）/ 覆盖（替换全部现有记录） */
 export type ImportMode = 'merge' | 'replace'
@@ -86,6 +87,7 @@ export function toWish(raw: unknown): Wish | null {
     province: strOrNull(r.province),
     city: strOrNull(r.city),
     note: strOr(r.note),
+    deadline: normalizeDeadline(r.deadline),
     createdAt,
     updatedAt: isNum(r.updatedAt) ? r.updatedAt : createdAt,
   }

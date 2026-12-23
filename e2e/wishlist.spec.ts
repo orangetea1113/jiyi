@@ -46,3 +46,48 @@ test('想去清单：左滑删除后可撤销', async ({ page }) => {
   await page.locator('.undo-bar').getByRole('button', { name: '撤销' }).click()
   await expect(card).toBeVisible()
 })
+
+test('想去清单：截止日期——快截止的排在前面并标红，过期后排到最后', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 23, 10))
+  await openApp(page)
+  await clearDemoData(page)
+
+  // 先加一个有截止日期的（选今天），再加一个没有的（更新加入，本来应该排在前面）
+  await navigate(page, '/wishes/new')
+  await formInput(page, '想去哪儿').fill('快闭展的展')
+  const deadline = page.getByRole('button', { name: /^截止日期：\s*选填/ })
+  await deadline.focus()
+  await page.keyboard.press('Enter')
+  await page.locator('.adm-picker-header-button').filter({ hasText: '确定' }).click()
+  await expect(page.getByRole('button', { name: /^截止日期：\s*12月23日$/ })).toBeVisible()
+  await saveForm(page)
+  await expect(page).toHaveURL(/\/wishes$/)
+
+  await navigate(page, '/wishes/new')
+  await formInput(page, '想去哪儿').fill('随时能去的')
+  await saveForm(page)
+  await expect(page).toHaveURL(/\/wishes$/)
+
+  const titles = page.locator('.wish-card__title')
+  await expect(titles).toHaveText(['快闭展的展', '随时能去的'])
+  await expect(page.locator('.wish-card').first().locator('.wish-card__deadline--soon')).toHaveText('⏰ 今天截止')
+  await expect(page.locator('.list-summary')).toContainText('1 个 7 天内截止')
+  await navigate(page, '/profile')
+  await expect(page.locator('.adm-list-item').filter({ hasText: '想去清单' })).toContainText('1 个快截止 · 2')
+
+  // 第二天：已结束，排到最后，不再标红
+  await page.clock.setFixedTime(new Date(2026, 11, 24, 10))
+  await openApp(page, '/wishes')
+  await expect(titles).toHaveText(['随时能去的', '快闭展的展'])
+  const ended = page.locator('.wish-card--ended')
+  await expect(ended.locator('.wish-card__deadline')).toHaveText('⏰ 已于 12月23日截止')
+  await expect(ended.locator('.wish-card__deadline--soon')).toHaveCount(0)
+  await expect(page.locator('.list-summary')).not.toContainText('截止')
+
+  // 清除截止日期
+  await ended.locator('.wish-card__title').click()
+  await page.getByRole('button', { name: '清除截止日期' }).click()
+  await expect(page.getByRole('button', { name: /^截止日期：\s*选填/ })).toBeVisible()
+  await saveForm(page)
+  await expect(page.locator('.wish-card__deadline')).toHaveCount(0)
+})

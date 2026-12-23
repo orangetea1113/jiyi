@@ -1,9 +1,11 @@
+import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, SwipeAction } from 'antd-mobile'
 import { useWishStore } from '../store/useWishStore'
 import { removeWishWithUndo } from '../store/removeWishWithUndo'
 import { getTypeConfig, typeInkStyle } from '../constants/activityTypes'
 import { formatDate } from '../utils/date'
+import { countDueSoon, deadlineState, deadlineText, sortWishes } from '../utils/wish'
 import { useBack } from '../hooks/useBack'
 import PageNavBar from '../components/PageNavBar'
 import EmptyState from '../components/EmptyState'
@@ -11,7 +13,8 @@ import type { Wish } from '../types'
 
 /**
  * 想去清单
- * - 新加入的在前；点击编辑，左滑删除（底部提示条可撤销）
+ * - 排序：快截止的在前，没有截止日期的按加入时间（新的在前），已结束的在最后（见 utils/wish 的 sortWishes）
+ * - 7 天内截止的标红；点击编辑，左滑删除（底部提示条可撤销）
  * - 「去过了」：以该项为模板新建记录（/activities/new?wish=<id>），保存后自动从清单移除
  */
 export default function WishListPage() {
@@ -19,6 +22,8 @@ export default function WishListPage() {
   const back = useBack('/profile')
   const wishes = useWishStore((s) => s.wishes)
   const status = useWishStore((s) => s.status)
+  const sorted = useMemo(() => sortWishes(wishes), [wishes])
+  const dueSoon = countDueSoon(wishes)
 
   return (
     <div className="page page-wishes">
@@ -28,9 +33,12 @@ export default function WishListPage() {
         <div className="page-loading">加载中...</div>
       ) : wishes.length > 0 ? (
         <>
-          <div className="list-summary">共 {wishes.length} 个想去的地方 · 左滑删除</div>
+          <div className="list-summary">
+            共 {wishes.length} 个想去的地方
+            {dueSoon > 0 && <span className="wish-summary__soon"> · {dueSoon} 个 7 天内截止</span>} · 左滑删除
+          </div>
           <div className="card-list">
-            {wishes.map((w) => (
+            {sorted.map((w) => (
               <WishCard key={w.id} wish={w} />
             ))}
           </div>
@@ -59,13 +67,15 @@ function WishCard({ wish }: { wish: Wish }) {
   const typeCfg = getTypeConfig(wish.type)
   const place = [wish.locationName, wish.city].filter(Boolean).join(' · ')
   const edit = () => navigate(`/wishes/${wish.id}/edit`)
+  const deadline = deadlineState(wish)
+  const soon = deadline.kind === 'soon' || deadline.kind === 'today'
 
   return (
     <SwipeAction
       rightActions={[{ key: 'delete', text: '删除', color: 'danger', onClick: () => void removeWishWithUndo(wish.id) }]}
     >
       {/* 整张卡片可点（触屏方便）；键盘与读屏通过标题按钮进入编辑，卡片里还有「去过了」按钮，不能整体做成按钮 */}
-      <div className="record-card wish-card" onClick={edit}>
+      <div className={`record-card wish-card${deadline.kind === 'ended' ? ' wish-card--ended' : ''}`} onClick={edit}>
         <div className="record-card__thumb" style={{ background: typeCfg.bg }} aria-hidden="true">
           {typeCfg.icon}
         </div>
@@ -80,6 +90,11 @@ function WishCard({ wish }: { wish: Wish }) {
           >
             {wish.title}
           </button>
+          {deadline.kind !== 'none' && (
+            <div className={`wish-card__deadline${soon ? ' wish-card__deadline--soon' : ''}`}>
+              ⏰ {deadlineText(wish)}
+            </div>
+          )}
           {place && <div className="wish-card__line">📍 {place}</div>}
           {wish.note && <div className="wish-card__line wish-card__note">{wish.note}</div>}
           <div className="record-card__meta">

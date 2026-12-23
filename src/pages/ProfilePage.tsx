@@ -20,6 +20,7 @@ import { setThemePreference, THEME_OPTIONS } from '../utils/theme'
 import { useTheme } from '../hooks/useTheme'
 import { useWishStore } from '../store/useWishStore'
 import { pressable } from '../utils/a11y'
+import { countDueSoon } from '../utils/wish'
 
 const IMPORT_ACTIONS: { key: ImportMode; text: string; description: string; danger?: boolean }[] = [
   { key: 'merge', text: '合并导入', description: '保留现有记录，相同记录取较新的版本' },
@@ -43,6 +44,7 @@ export default function ProfilePage() {
   const activities = useActivityStore((s) => s.activities)
   const importActivities = useActivityStore((s) => s.importActivities)
   const wishes = useWishStore((s) => s.wishes)
+  const dueSoon = countDueSoon(wishes)
   const types = useActivityTypes()
   const customTypes = useTypeStore((s) => s.types)
   const importTypes = useTypeStore((s) => s.importTypes)
@@ -248,7 +250,10 @@ export default function ProfilePage() {
         <List.Item extra={stats.total} onClick={() => navigate('/activities')}>
           📋 全部记录
         </List.Item>
-        <List.Item extra={wishes.length} onClick={() => navigate('/wishes')}>
+        <List.Item
+          extra={dueSoon > 0 ? <span className="profile-wish-soon">{dueSoon} 个快截止 · {wishes.length}</span> : wishes.length}
+          onClick={() => navigate('/wishes')}
+        >
           🔖 想去清单
         </List.Item>
         {stats.typeCount.map((t) => (

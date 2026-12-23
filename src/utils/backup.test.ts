@@ -28,7 +28,7 @@ describe('parseBackup', () => {
     expect(parsed.wishes).toEqual([
       {
         id: 'w1', title: '想去', type: 'exhibition', locationName: '', address: '',
-        latitude: null, longitude: null, province: null, city: null, note: '', createdAt: 5, updatedAt: 5,
+        latitude: null, longitude: null, province: null, city: null, note: '', deadline: null, createdAt: 5, updatedAt: 5,
       },
     ])
   })

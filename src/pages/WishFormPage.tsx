@@ -1,13 +1,13 @@
 import { useRef, useState, type MouseEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Button, Input, List, Tag } from 'antd-mobile'
+import { Button, DatePicker, Input, List, Tag } from 'antd-mobile'
 import { useWish, useWishStore } from '../store/useWishStore'
 import { removeWishWithUndo } from '../store/removeWishWithUndo'
 import { getTypeConfig, typeInkStyle } from '../constants/activityTypes'
 import { useBack } from '../hooks/useBack'
 import { confirmDanger } from '../utils/dialog'
 import { toast } from '../utils/toast'
-import { emptyWishForm, wishToForm } from '../utils/wish'
+import { emptyWishForm, formatDeadline, parseDeadline, toDeadline, wishToForm } from '../utils/wish'
 import { poiToastText, withLocationName, withPoi } from '../utils/locationForm'
 import { AMAP_CONFIGURED, type AmapPoi } from '../services/amap'
 import PageNavBar from '../components/PageNavBar'
@@ -19,7 +19,13 @@ import type { Wish, WishFormData } from '../types'
 
 const NOTE_MAX_LENGTH = 300
 
-/** 新建 / 编辑想去清单中的一项（/wishes/new、/wishes/:id/edit） */
+const DATE_UNITS: Record<string, string> = { year: '年', month: '月', day: '日' }
+const renderDateLabel = (type: string, data: number) => `${data}${DATE_UNITS[type] ?? ''}`
+
+/**
+ * 新建 / 编辑想去清单中的一项（/wishes/new、/wishes/:id/edit）
+ * 截止日期选填：展期、演出期的最后一天，清单里按它排序、快到时标红（见 utils/wish）。
+ */
 export default function WishFormPage() {
   const { id } = useParams()
   const existing = useWish(id)
@@ -52,6 +58,7 @@ function WishForm({ existing }: { existing?: Wish }) {
   const [initial] = useState(() => (existing ? wishToForm(existing) : emptyWishForm()))
   const [form, setForm] = useState(initial)
   const [typePickerVisible, setTypePickerVisible] = useState(false)
+  const [deadlinePickerVisible, setDeadlinePickerVisible] = useState(false)
   const savingRef = useRef(false)
   const typeCfg = getTypeConfig(form.type)
 
@@ -167,10 +174,37 @@ function WishForm({ existing }: { existing?: Wish }) {
           />
         </List.Item>
 
+        {/* 整行用按钮：antd 可点击的 List.Item 是没有 href 的 <a>，键盘聚焦不到 */}
+        <List.Item
+          prefix="截止日期"
+          extra={
+            form.deadline && (
+              <button
+                type="button"
+                className="wish-form__deadline-clear"
+                aria-label="清除截止日期"
+                onClick={() => setField('deadline', null)}
+              >
+                ×
+              </button>
+            )
+          }
+        >
+          <button
+            type="button"
+            className={`wish-form__deadline${form.deadline ? '' : ' wish-form__deadline--empty'}`}
+            onClick={() => setDeadlinePickerVisible(true)}
+          >
+            {/* 读屏名称「截止日期：…」，同时包含看得见的文字 */}
+            <span className="sr-only">截止日期：</span>
+            {form.deadline ? formatDeadline(form.deadline) : '选填，如展览的最后一天'}
+          </button>
+        </List.Item>
+
         <List.Item title="备注">
           <LabeledTextArea
             label="备注"
-            placeholder="为什么想去、展期、票价、需要预约..."
+            placeholder="为什么想去、票价、需要预约..."
             value={form.note}
             onChange={(v) => setField('note', v)}
             maxLength={NOTE_MAX_LENGTH}
@@ -180,6 +214,18 @@ function WishForm({ existing }: { existing?: Wish }) {
           />
         </List.Item>
       </List>
+
+      <DatePicker
+        visible={deadlinePickerVisible}
+        onClose={() => setDeadlinePickerVisible(false)}
+        title="截止日期"
+        precision="day"
+        value={(form.deadline && parseDeadline(form.deadline)) || new Date()}
+        min={earliestDeadline(form.deadline)}
+        max={new Date(new Date().getFullYear() + 5, 11, 31)}
+        renderLabel={renderDateLabel}
+        onConfirm={(d) => setField('deadline', toDeadline(d))}
+      />
 
       <TypeSelectorPopup
         visible={typePickerVisible}
@@ -211,4 +257,12 @@ function WishForm({ existing }: { existing?: Wish }) {
       </div>
     </div>
   )
+}
+
+/** 可选的最早日期：今天；已保存的截止日期更早时（已过期的项）也能保留原值 */
+function earliestDeadline(current: string | null): Date {
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const d = current ? parseDeadline(current) : null
+  return d && d < today ? d : today
 }

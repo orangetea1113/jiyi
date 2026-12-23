@@ -73,6 +73,8 @@ export interface Wish {
   city: string | null
   /** 备注：为什么想去、开放时间、票价等 */
   note: string
+  /** 截止日期（展期、演出期的最后一天），本地日期「2027-01-05」；null 表示没有截止。见 utils/wish */
+  deadline: string | null
   createdAt: number
   updatedAt: number
 }

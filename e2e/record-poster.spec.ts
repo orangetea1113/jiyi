@@ -27,7 +27,10 @@ test('详情页生成分享图：可预览、切换显示内容、保存', async
   await expect(note).toBeChecked()
   await note.click()
   await expect(note).not.toBeChecked()
-  await expect.poll(() => preview(page).evaluate((img: HTMLImageElement) => img.src)).not.toBe(before[0])
+  // 整套测试并行跑时重新绘制可能超过默认的 5 秒
+  await expect
+    .poll(() => preview(page).evaluate((img: HTMLImageElement) => img.src), { timeout: 15_000 })
+    .not.toBe(before[0])
   const height = await preview(page).evaluate((img: HTMLImageElement) => img.naturalHeight)
   expect(height).toBeLessThan(before[1])
   await expect(dialog(page).getByRole('checkbox', { name: '显示同行人' })).toBeChecked()
