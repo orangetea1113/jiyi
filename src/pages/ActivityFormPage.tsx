@@ -37,6 +37,7 @@ import NotFoundView from '../components/NotFoundView'
 import { AMAP_CONFIGURED, type AmapPoi } from '../services/amap'
 import type { Activity, ActivityFormData, ActivityType, Wish } from '../types'
 import PageNavBar from '../components/PageNavBar'
+import ListAction from '../components/ListAction'
 import LabeledTextArea from '../components/LabeledTextArea'
 import TypeSelectorPopup from '../components/TypeSelectorPopup'
 
@@ -375,7 +376,7 @@ function ActivityForm({ existing, source, wish, type }: ActivityFormProps) {
       />
 
       <List className="form-list">
-        <List.Item
+        <ListAction
           onClick={() => setTypePickerVisible(true)}
           extra={
             <Tag fill="outline" color="var(--type-ink)" className="type-ink" style={typeInkStyle(typeCfg.color, typeCfg.bg)}>
@@ -384,7 +385,7 @@ function ActivityForm({ existing, source, wish, type }: ActivityFormProps) {
           }
         >
           活动类型
-        </List.Item>
+        </ListAction>
       </List>
 
       <List className="form-list form-fields">
@@ -406,13 +407,9 @@ function ActivityForm({ existing, source, wish, type }: ActivityFormProps) {
           activities={allActivities}
         />
 
-        <List.Item
-          prefix="活动时间"
-          onClick={() => setPickerVisible(true)}
-          className="form-list__time"
-        >
+        <ListAction prefix="活动时间" onClick={() => setPickerVisible(true)} className="form-list__time">
           {formatDateTime(form.startTime)}
-        </List.Item>
+        </ListAction>
 
         <LocationSearchField
           value={form.locationName}

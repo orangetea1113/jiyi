@@ -98,3 +98,30 @@ test('键盘切换类型筛选', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(pill).toHaveAttribute('aria-pressed', 'true')
 })
+
+test('可点击的列表行是按钮：读屏名称带上标题与右侧信息，键盘回车可用', async ({ page }) => {
+  await openApp(page, '/activities/new?type=exhibition')
+
+  // 表单：活动时间（名称含行首标题），回车打开时间选择器
+  const time = page.getByRole('button', { name: /^活动时间 \d{4}年/ })
+  await time.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.adm-picker')).toBeVisible()
+  await page.locator('.adm-picker-header-button').filter({ hasText: '取消' }).click()
+
+  // 活动类型：右侧当前类型作为描述
+  const type = page.getByRole('button', { name: '活动类型', exact: true })
+  await expect(type).toHaveAccessibleDescription(/展览/)
+  await type.focus()
+  await page.keyboard.press(' ')
+  await expect(page.locator('.type-selector__item').first()).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  // 「我的」页菜单：Tab 可达，回车跳转
+  await navigate(page, '/profile')
+  const wishes = page.getByRole('button', { name: '🔖 想去清单' })
+  await expect(wishes).toHaveAccessibleDescription(/\d/)
+  await wishes.focus()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/wishes$/)
+})

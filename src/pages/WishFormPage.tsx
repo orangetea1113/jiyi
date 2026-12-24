@@ -11,6 +11,7 @@ import { emptyWishForm, formatDeadline, parseDeadline, toDeadline, wishToForm } 
 import { poiToastText, withLocationName, withPoi } from '../utils/locationForm'
 import { AMAP_CONFIGURED, type AmapPoi } from '../services/amap'
 import PageNavBar from '../components/PageNavBar'
+import ListAction from '../components/ListAction'
 import LabeledTextArea from '../components/LabeledTextArea'
 import NotFoundView from '../components/NotFoundView'
 import LocationSearchField from '../components/LocationSearchField'
@@ -134,7 +135,7 @@ function WishForm({ existing }: { existing?: Wish }) {
       />
 
       <List className="form-list">
-        <List.Item
+        <ListAction
           onClick={() => setTypePickerVisible(true)}
           extra={
             <Tag fill="outline" color="var(--type-ink)" className="type-ink" style={typeInkStyle(typeCfg.color, typeCfg.bg)}>
@@ -143,7 +144,7 @@ function WishForm({ existing }: { existing?: Wish }) {
           }
         >
           活动类型
-        </List.Item>
+        </ListAction>
       </List>
 
       <List className="form-list form-fields">

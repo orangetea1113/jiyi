@@ -122,6 +122,8 @@ e2e/                        Playwright 端到端测试（helpers.ts 为公共操
 - 无障碍：`e2e/a11y.spec.ts` 用 axe-core 在浅色、深色模式下检查各页面（WCAG 2.1 AA + 最佳实践），新增页面时把路径加进去。
   写界面时注意：
   - 可点击的卡片、格子用 `utils/a11y.ts` 的 `pressable()`（补 role、Tab 聚焦、回车 / 空格触发）；内部已有按钮的卡片不能整体做成按钮，改为放一个真正的 `<button>` 作为入口。
+  - 可点击的列表行用 `components/ListAction`，不要给 antd 的 `List.Item` 传 `onClick`：后者渲染成没有 href 的 `<a>`，
+    键盘聚焦不到。`ListAction` 在行里放真正的按钮并铺满整行；行内另有按钮（如清除）时不能用它，改为单独放按钮。
   - 输入框要有 `aria-label`（antd 的 `List.Item prefix` 不是 `<label>`）；多行输入用 `LabeledTextArea`。
   - 类型色作文字时用 `className="type-ink"` + `typeInkStyle()`，不要直接用类型主色；主色作文字用 `--jiyi-primary-text`。
   - 每个页面有一个 `<h1>`（`PageNavBar` 的标题即是），其下按 h2、h3 顺序。

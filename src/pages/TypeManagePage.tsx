@@ -7,6 +7,7 @@ import { MAX_CUSTOM_TYPES } from '../utils/customTypes'
 import { toast } from '../utils/toast'
 import { useBack } from '../hooks/useBack'
 import PageNavBar from '../components/PageNavBar'
+import ListAction from '../components/ListAction'
 import TypeEditorPopup from '../components/TypeEditorPopup'
 import type { CustomType } from '../types'
 
@@ -53,12 +54,9 @@ export default function TypeManagePage() {
               key={t.id}
               rightActions={[{ key: 'delete', text: '删除', color: 'danger', onClick: () => void handleDelete(t) }]}
             >
-              <List.Item
-                prefix={<TypeIcon icon={t.icon} color={t.color} />}
-                onClick={() => setEditor({ editing: t })}
-              >
+              <ListAction prefix={<TypeIcon icon={t.icon} color={t.color} />} onClick={() => setEditor({ editing: t })}>
                 {t.label}
-              </List.Item>
+              </ListAction>
             </SwipeAction>
           ))}
         </List>
@@ -84,7 +82,7 @@ export default function TypeManagePage() {
 
 function TypeIcon({ icon, color }: { icon: string; color: string }) {
   return (
-    <span className="type-manage__icon" style={{ background: `${color}1f` }}>
+    <span className="type-manage__icon" style={{ background: `${color}1f` }} aria-hidden="true">
       {icon}
     </span>
   )

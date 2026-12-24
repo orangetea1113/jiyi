@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type ChangeEvent, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ActionSheet, Button, List, ProgressBar, Tag } from 'antd-mobile'
+import ListAction from '../components/ListAction'
 import { useActivityStore } from '../store/useActivityStore'
 import { resolveType } from '../constants/activityTypes'
 import { useActivityTypes } from '../hooks/useActivityTypes'
@@ -247,51 +248,51 @@ export default function ProfilePage() {
       {/* 分类管理 */}
       <div className="section-title">──── 分类管理 ────</div>
       <List mode="card" className="profile-list">
-        <List.Item extra={stats.total} onClick={() => navigate('/activities')}>
+        <ListAction extra={stats.total} onClick={() => navigate('/activities')}>
           📋 全部记录
-        </List.Item>
-        <List.Item
+        </ListAction>
+        <ListAction
           extra={dueSoon > 0 ? <span className="profile-wish-soon">{dueSoon} 个快截止 · {wishes.length}</span> : wishes.length}
           onClick={() => navigate('/wishes')}
         >
           🔖 想去清单
-        </List.Item>
+        </ListAction>
         {stats.typeCount.map((t) => (
-          <List.Item
+          <ListAction
             key={t.value}
             extra={t.count}
             onClick={() => navigate(`/activities?type=${t.value}`)}
           >
             {t.icon} {t.label}
-          </List.Item>
+          </ListAction>
         ))}
       </List>
 
       {/* 设置 */}
       <div className="section-title">──── 设置 ────</div>
       <List mode="card" className="profile-list">
-        <List.Item extra={`上次：${describeLastBackup(lastBackupAt)}`} onClick={() => void exportBackup(activities, wishes, customTypes)}>
+        <ListAction extra={`上次：${describeLastBackup(lastBackupAt)}`} onClick={() => void exportBackup(activities, wishes, customTypes)}>
           📤 数据导出
-        </List.Item>
-        <List.Item extra="Excel / WPS 可打开" onClick={() => setCsvSheetVisible(true)}>
+        </ListAction>
+        <ListAction extra="Excel / WPS 可打开" onClick={() => setCsvSheetVisible(true)}>
           📊 导出表格
-        </List.Item>
-        <List.Item extra="从备份恢复" onClick={() => fileInputRef.current?.click()}>
+        </ListAction>
+        <ListAction extra="从备份恢复" onClick={() => fileInputRef.current?.click()}>
           📥 数据导入
-        </List.Item>
-        <List.Item
+        </ListAction>
+        <ListAction
           extra={customTypes.length ? `${customTypes.length} 个自定义` : '可自定义'}
           onClick={() => navigate('/types')}
         >
           🗂️ 活动类型
-        </List.Item>
-        <List.Item extra={themeLabel} onClick={() => setThemeSheetVisible(true)}>
+        </ListAction>
+        <ListAction extra={themeLabel} onClick={() => setThemeSheetVisible(true)}>
           🌓 外观
-        </List.Item>
-        <List.Item extra="GitHub" onClick={() => window.open(feedbackIssueUrl(), '_blank', 'noopener,noreferrer')}>
+        </ListAction>
+        <ListAction extra="GitHub" onClick={() => window.open(feedbackIssueUrl(), '_blank', 'noopener,noreferrer')}>
           💬 意见反馈
-        </List.Item>
-        <List.Item onClick={() => navigate('/privacy')}>🔒 关于我们 / 隐私政策</List.Item>
+        </ListAction>
+        <ListAction onClick={() => navigate('/privacy')}>🔒 关于我们 / 隐私政策</ListAction>
       </List>
 
       <ActionSheet
